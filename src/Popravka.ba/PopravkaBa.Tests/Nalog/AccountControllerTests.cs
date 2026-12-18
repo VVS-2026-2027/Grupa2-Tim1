@@ -1048,7 +1048,7 @@ public class AccountControllerTests
     [Owner("Emina Vatrić")]
     public void ProcijeniJacinuLozinke_JakaLozinka_VracaJsonSaJacinom()
     {
-        var rezultat = _kontroler.ProcijeniJacinuLozinke("Abcdefg1!", "korisnik@popravka.ba");
+        var rezultat = _kontroler.ProcijeniJacinuLozinke("Planina1!", "korisnik@popravka.ba");
 
         var json = Assert.IsInstanceOfType<JsonResult>(rezultat);
         var jacina = json.Value!.GetType().GetProperty("jacina")?.GetValue(json.Value);

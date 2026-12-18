@@ -28,7 +28,7 @@ namespace PopravkaBa.Tests.Nalog
         [Owner("Emina Vatrić")]
         public void Procijeni_DuzinaICifra_VracaSrednja()
         {
-            var rezultat = JacinaLozinke.Procijeni("abcdefg1", Email);
+            var rezultat = JacinaLozinke.Procijeni("planina1", Email);
 
             Assert.AreEqual(Jacina.Srednja, rezultat);
         }
@@ -37,7 +37,7 @@ namespace PopravkaBa.Tests.Nalog
         [Owner("Emina Vatrić")]
         public void Procijeni_DuzinaIVelikoSlovo_VracaSrednja()
         {
-            var rezultat = JacinaLozinke.Procijeni("Abcdefgh", Email);
+            var rezultat = JacinaLozinke.Procijeni("Planinar", Email);
 
             Assert.AreEqual(Jacina.Srednja, rezultat);
         }
@@ -46,7 +46,7 @@ namespace PopravkaBa.Tests.Nalog
         [Owner("Emina Vatrić")]
         public void Procijeni_DuzinaISpecijalniZnak_VracaSrednja()
         {
-            var rezultat = JacinaLozinke.Procijeni("abcdefg!", Email);
+            var rezultat = JacinaLozinke.Procijeni("planina!", Email);
 
             Assert.AreEqual(Jacina.Srednja, rezultat);
         }
@@ -55,7 +55,7 @@ namespace PopravkaBa.Tests.Nalog
         [Owner("Emina Vatrić")]
         public void Procijeni_SviKriterijiIspunjeni_VracaJaka()
         {
-            var rezultat = JacinaLozinke.Procijeni("Abcdefg1!", Email);
+            var rezultat = JacinaLozinke.Procijeni("Planina1!", Email);
 
             Assert.AreEqual(Jacina.Jaka, rezultat);
         }
@@ -73,7 +73,7 @@ namespace PopravkaBa.Tests.Nalog
         [Owner("Emina Vatrić")]
         public void Procijeni_KratakDioEmaila_VracaJaka()
         {
-            var rezultat = JacinaLozinke.Procijeni("Abcdefg1!", "a@gmail.com");
+            var rezultat = JacinaLozinke.Procijeni("Planina1!", "a@gmail.com");
 
             Assert.AreEqual(Jacina.Jaka, rezultat);
         }
@@ -82,7 +82,7 @@ namespace PopravkaBa.Tests.Nalog
         [Owner("Emina Vatrić")]
         public void Procijeni_EmailNull_VracaJaka()
         {
-            var rezultat = JacinaLozinke.Procijeni("Abcdefg1!", null);
+            var rezultat = JacinaLozinke.Procijeni("Planina1!", null);
 
             Assert.AreEqual(Jacina.Jaka, rezultat);
         }
@@ -105,7 +105,7 @@ namespace PopravkaBa.Tests.Nalog
         [Owner("Emina Vatrić")]
         public void Procijeni_LozinkaSaRazmacima_RazmaciSeIgnorisu()
         {
-            // "abc de f1" bez razmaka je "abcdef1" (7 znakova), samo 1 bod
+            // "abc de f1" bez razmaka je "abcdef1" (7 znakova): bod za cifru, kazna za niz "abc", ukupno 0
             var rezultat = JacinaLozinke.Procijeni("abc de f1", Email);
 
             Assert.AreEqual(Jacina.Slaba, rezultat);
@@ -164,7 +164,7 @@ namespace PopravkaBa.Tests.Nalog
         public void Procijeni_OsamZnakova_DobijaBodZaDuzinu()
         {
             // Arrange: isti kriteriji kao gore, sa tačno 8 znakova
-            var lozinka = "Abcdef1!";
+            var lozinka = "Planin1!";
 
             // Act
             var rezultat = JacinaLozinke.Procijeni(lozinka, Email);
@@ -178,7 +178,7 @@ namespace PopravkaBa.Tests.Nalog
         public void Procijeni_DioEmailaOdCetiriZnaka_VracaJaka()
         {
             // Arrange: "mina" ima 4 znaka, a pravilo emaila važi tek od 5
-            var lozinka = "Mina123!x";
+            var lozinka = "Mina247!x";
 
             // Act
             var rezultat = JacinaLozinke.Procijeni(lozinka, "mina@gmail.com");
@@ -206,7 +206,7 @@ namespace PopravkaBa.Tests.Nalog
         public void Procijeni_VelikoSlovoSaDijakritikom_DobijaBodZaVelikoSlovo()
         {
             // Arrange: dužina + veliko slovo Č = 2 boda
-            var lozinka = "Čabcdefg";
+            var lozinka = "Čplanina";
 
             // Act
             var rezultat = JacinaLozinke.Procijeni(lozinka, Email);
@@ -220,7 +220,7 @@ namespace PopravkaBa.Tests.Nalog
         public void Procijeni_ViseCifara_BodZaCifruSeDajeJednom()
         {
             // Arrange: tri cifre i dalje daju samo 1 bod, pa je ukupno 2 (dužina + cifra)
-            var lozinka = "abcdefg123";
+            var lozinka = "planina135";
 
             // Act
             var rezultat = JacinaLozinke.Procijeni(lozinka, Email);
