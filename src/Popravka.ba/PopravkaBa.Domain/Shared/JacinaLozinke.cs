@@ -12,6 +12,15 @@ namespace PopravkaBa.Domain.Shared
         private const int BodoviZaJaku = 4;
         private const int MinimalnaDuzinaDijelaEmaila = 5;
 
+        // Indeks je broj bodova pomaknut za kaznu: bodovi idu od -1 (samo kazna) do 5 (sva pravila)
+        private const int NajmanjiBodovi = -1;
+        private static readonly Jacina[] JacinaPoBodovima =
+        {
+            Jacina.Slaba, Jacina.Slaba, Jacina.Slaba,   // -1, 0, 1
+            Jacina.Srednja, Jacina.Srednja,             // 2, 3
+            Jacina.Jaka, Jacina.Jaka                    // 4, 5
+        };
+
         private static readonly string[] CesteLozinke =
         {
             "lozinka", "password", "qwerty", "12345678", "sifra", "admin123", "abc12345"
@@ -161,6 +170,49 @@ namespace PopravkaBa.Domain.Shared
 
             if (bodovi >= BodoviZaJaku) return Jacina.Jaka;
             return bodovi >= MinimalniBodoviZaSrednju ? Jacina.Srednja : Jacina.Slaba;
+        }
+
+        // Code tuning, tehnika 3: lookup tabela umjesto složenih izraza.
+        // Jačina se čita direktno iz niza po broju bodova, umjesto lanca if i ?: provjera.
+        public static Jacina Procijeni4(string lozinka, string? email)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(lozinka);
+            var bezRazmaka = SadrziRazmak(lozinka) ? UkloniRazmake(lozinka) : lozinka;
+
+            if (SadrziDioEmaila(bezRazmaka, email) || JeCestaLozinka(bezRazmaka) || SadrziDatum(bezRazmaka))
+                return Jacina.Slaba;
+
+            int cifre = 0, velika = 0, mala = 0, specijalni = 0;
+            var imaSlabObrazac = false;
+
+            for (int i = 0; i < bezRazmaka.Length; i++)
+            {
+                var znak = bezRazmaka[i];
+
+                if (char.IsLower(znak)) mala++;
+                else if (char.IsUpper(znak)) velika++;
+                else if (char.IsDigit(znak)) cifre++;
+                else specijalni++;
+
+                if (i >= 2)
+                {
+                    var prvi = bezRazmaka[i - 2];
+                    var drugi = bezRazmaka[i - 1];
+                    var istiZnakovi = prvi == drugi && drugi == znak;
+                    var rastuciNiz = drugi == prvi + 1 && znak == drugi + 1;
+                    if (istiZnakovi || rastuciNiz) imaSlabObrazac = true;
+                }
+            }
+
+            var bodovi = 0;
+            if (bezRazmaka.Length >= MinimalnaDuzina) bodovi++;
+            if (bezRazmaka.Length >= DuzinaZaDodatniBod) bodovi++;
+            if (cifre > 0) bodovi++;
+            if (velika > 0 && mala > 0) bodovi++;
+            if (specijalni > 0) bodovi++;
+            if (imaSlabObrazac) bodovi--;
+
+            return JacinaPoBodovima[bodovi - NajmanjiBodovi];
         }
 
         private static bool SadrziRazmak(string lozinka)
