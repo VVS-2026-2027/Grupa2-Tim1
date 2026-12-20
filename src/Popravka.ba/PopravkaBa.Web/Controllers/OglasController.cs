@@ -739,8 +739,16 @@ namespace PopravkaBa.Web.Controllers
             var trenutniKorisnikId = _userManager.GetUserId(User);
             var vlasnik = await _userManager.FindByIdAsync(oglas.VlasnikOglasaID);
 
+            // Prosječna cijena po kategoriji oglasa (platforma-wide)
+            var kategorijeIds = oglas.Kategorije?.Select(k => k.KategorijaID).ToList() ?? new();
+            decimal? prosjecnaCijenaKategorije = kategorijeIds.Any()
+                ? await _ponudaUslugeService.DajProsjekCijenePoKategorijama(kategorijeIds)
+                : null;
+
             // Mapiranje ponuda u DTO
             var ponudeDto = new List<PonudaDto>();
+            var vecApplicirao = false;
+            PonudaUsluge? izvrsenaPonuda = null;
             if (oglas.Ponude != null)
             {
                 foreach (var p in oglas.Ponude)
@@ -762,22 +770,20 @@ namespace PopravkaBa.Web.Controllers
                         DatumPocetka = p.DatumPocetkaUsluge,
                         DatumKraja = p.DatumOcekivanogZavrsetka,
                         StatusPonude = p.StatusPonude,
-                        Poruka = p.Poruka
+                        Poruka = p.Poruka,
+                        RazlikaOdProsjeka = p.Cijena.HasValue && prosjecnaCijenaKategorije.HasValue
+                        ? (decimal)p.Cijena.Value - prosjecnaCijenaKategorije.Value
+                        : null
                     });
+
+                    if (p.IzvrsilacID == trenutniKorisnikId)
+                        vecApplicirao = true;
+
+                    if (izvrsenaPonuda == null &&
+                        (p.StatusPonude == Status.Isporuceno || p.StatusPonude == Status.Prihvaceno))
+                        izvrsenaPonuda = p;
                 }
             }
-
-            // Prosječna cijena po kategoriji oglasa (platforma-wide)
-            var kategorijeIds = oglas.Kategorije?.Select(k => k.KategorijaID).ToList() ?? new();
-            decimal? prosjecnaCijenaKategorije = kategorijeIds.Any()
-                ? await _ponudaUslugeService.DajProsjekCijenePoKategorijama(kategorijeIds)
-                : null;
-
-            // Izračunaj razliku od prosjeka za svaku ponudu
-            foreach (var p in ponudeDto.Where(p => p.Cijena.HasValue))
-                p.RazlikaOdProsjeka = prosjecnaCijenaKategorije.HasValue
-                    ? (decimal)p.Cijena!.Value - prosjecnaCijenaKategorije.Value
-                    : null;
 
             var vm = new OglasUslugeDetaljiViewModel
             {
@@ -801,18 +807,14 @@ namespace PopravkaBa.Web.Controllers
                                 || User.IsInRole("Administrator"),
                 MozeApplicirati = (User.IsInRole("Majstor") || User.IsInRole("Firma"))
                                   && trenutniKorisnikId != oglas.VlasnikOglasaID,
-                VecApplicirao = oglas.Ponude?.Any(p => p.IzvrsilacID == trenutniKorisnikId) ?? false
+                VecApplicirao = vecApplicirao
             };
 
             // Završen posao: da li je vlasnik već ocijenio izvršioca (za poruku umjesto CTA)
-            if (vm.JeVlasnik && oglas.StatusOglasa == Status.Isporuceno && trenutniKorisnikId != null)
+            if (vm.JeVlasnik && oglas.StatusOglasa == Status.Isporuceno && trenutniKorisnikId != null && izvrsenaPonuda != null)
             {
-                var izvrsenaPonuda = oglas.Ponude?.FirstOrDefault(p =>
-                    p.StatusPonude == Status.Isporuceno || p.StatusPonude == Status.Prihvaceno);
-                if (izvrsenaPonuda != null)
-                    vm.VecOcijenjen = !await _recenzijaService.MozeOstavitiRecenziju(trenutniKorisnikId, izvrsenaPonuda.IzvrsilacID);
+                vm.VecOcijenjen = !await _recenzijaService.MozeOstavitiRecenziju(trenutniKorisnikId, izvrsenaPonuda.IzvrsilacID);
             }
-
             return View(vm);
         }
 
