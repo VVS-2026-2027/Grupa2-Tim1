@@ -8,6 +8,7 @@ using PopravkaBa.Domain.Interfaces;
 using PopravkaBa.Domain.Models;
 using PopravkaBa.Infrastructure.BackgroundServices;
 using PopravkaBa.Tests.Nalog;
+using static PopravkaBa.Tests.Oglasi.NeaktivniOglasCleanupJobTestHelper;
 using static PopravkaBa.Tests.Oglasi.OglasiTestHelper;
 
 namespace PopravkaBa.Tests.Oglasi;
@@ -59,35 +60,6 @@ public class NeaktivniOglasCleanupJobTests
         _provider.Dispose();
     }
 
-    private async Task Ubaci(params object[] entiteti)
-    {
-        await using var db = new ApplicationDbContext(_opcije);
-        db.AddRange(new Klijent { Id = VlasnikId, UserName = "klijent1", Email = "klijent@popravka.ba", Ime = "Haso" });
-        db.AddRange(entiteti);
-        await db.SaveChangesAsync();
-    }
-
-    private async Task PokreniJedanKrug(Task signal)
-    {
-        await _job.StartAsync(CancellationToken.None);
-        await signal.WaitAsync(TimeSpan.FromSeconds(10));
-        await _job.StopAsync(CancellationToken.None);
-    }
-
-    private int[] PreostaliOglasi()
-    {
-        using var db = new ApplicationDbContext(_opcije);
-        return db.OglasiUsluga.Select(o => o.OglasID)
-            .Concat(db.OglasiRadnogMjesta.Select(o => o.OglasID))
-            .OrderBy(id => id).ToArray();
-    }
-
-    private static T StarDanaUnazad<T>(T oglas, int dana) where T : Oglas
-    {
-        oglas.DatumObjave = DateTime.UtcNow.AddDays(-dana);
-        return oglas;
-    }
-
     [TestMethod]
     [Timeout(15000)]
     [Owner("Aid Mustafić")]
@@ -99,7 +71,7 @@ public class NeaktivniOglasCleanupJobTests
         {
             new() { IzvrsilacID = "m1", DatumPocetkaUsluge = DateTime.UtcNow }
         };
-        await Ubaci(
+        await Ubaci(_opcije, 
             StarDanaUnazad(OglasUsluge(1), 20),                     // star, bez ponuda -> briše se
             StarDanaUnazad(OglasUsluge(2), 2),                      // nov -> ostaje
             stariSaPonudom,                                         // star, ali ima ponudu -> ostaje
@@ -108,10 +80,10 @@ public class NeaktivniOglasCleanupJobTests
             StarDanaUnazad(OglasRadnoMjesto(6), 3));                // nov -> ostaje
 
         // Act
-        await PokreniJedanKrug(_logInformacija.Task);
+        await _job.PokreniJedanKrug(_logInformacija.Task);
 
         // Assert
-        CollectionAssert.AreEqual(new[] { 2, 3, 6 }, PreostaliOglasi());
+        CollectionAssert.AreEqual(new[] { 2, 3, 6 }, PreostaliOglasi(_opcije));
     }
 
     [TestMethod]
@@ -120,10 +92,10 @@ public class NeaktivniOglasCleanupJobTests
     public async Task ExecuteAsync_ObrisanOglas_SaljeObavijestVlasniku()
     {
         // Arrange
-        await Ubaci(StarDanaUnazad(OglasUsluge(1), 20));
+        await Ubaci(_opcije, StarDanaUnazad(OglasUsluge(1), 20));
 
         // Act
-        await PokreniJedanKrug(_logInformacija.Task);
+        await _job.PokreniJedanKrug(_logInformacija.Task);
 
         // Assert
         _email.Verify(e => e.PosaljiEmailAsync(It.Is<EmailNotifikacijaOglas>(n =>
@@ -136,15 +108,15 @@ public class NeaktivniOglasCleanupJobTests
     public async Task ExecuteAsync_VlasnikBezEmaila_BriseOglasBezObavijesti()
     {
         // Arrange
-        await Ubaci(
+        await Ubaci(_opcije, 
             new Firma { Id = "f1", UserName = "firma1", NazivFirme = "Elektro d.o.o.", Adresa = "Adresa 1" },
             StarDanaUnazad(OglasRadnoMjesto(1, vlasnikId: "f1"), 20));
 
         // Act
-        await PokreniJedanKrug(_logInformacija.Task);
+        await _job.PokreniJedanKrug(_logInformacija.Task);
 
         // Assert
-        Assert.AreEqual(0, PreostaliOglasi().Length);
+        Assert.AreEqual(0, PreostaliOglasi(_opcije).Length);
         _email.Verify(e => e.PosaljiEmailAsync(It.IsAny<EmailNotifikacijaOglas>()), Times.Never);
     }
 
@@ -154,16 +126,16 @@ public class NeaktivniOglasCleanupJobTests
     public async Task ExecuteAsync_SlanjeObavijestiNeuspjesno_LogujeGreskuIZavrsavaKrug()
     {
         // Arrange
-        await Ubaci(StarDanaUnazad(OglasUsluge(1), 20));
+        await Ubaci(_opcije, StarDanaUnazad(OglasUsluge(1), 20));
         _email.Setup(e => e.PosaljiEmailAsync(It.IsAny<EmailNotifikacijaOglas>()))
             .ThrowsAsync(new InvalidOperationException("SMTP nedostupan"));
 
         // Act
-        await PokreniJedanKrug(_logInformacija.Task);
+        await _job.PokreniJedanKrug(_logInformacija.Task);
 
         // Assert: greška pri slanju je logovana, a oglas je ipak obrisan
         Assert.IsTrue(_logGreska.Task.IsCompleted);
-        Assert.AreEqual(0, PreostaliOglasi().Length);
+        Assert.AreEqual(0, PreostaliOglasi(_opcije).Length);
     }
 
     [TestMethod]
@@ -172,10 +144,10 @@ public class NeaktivniOglasCleanupJobTests
     public async Task ExecuteAsync_NemaOglasaZaBrisanje_NistaNeLogujeNiSalje()
     {
         // Arrange
-        await Ubaci(StarDanaUnazad(OglasUsluge(1), 2));
+        await Ubaci(_opcije, StarDanaUnazad(OglasUsluge(1), 2));
 
         // Act
-        await PokreniJedanKrug(_krajKruga.Task);
+        await _job.PokreniJedanKrug(_krajKruga.Task);
 
         // Assert
         Assert.IsFalse(_logInformacija.Task.IsCompleted);

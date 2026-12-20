@@ -43,18 +43,6 @@ public class OglasRadnoMjestoControllerTests
         TestHelpers.PrijaviKorisnika(_kontroler, VlasnikId, "Firma");
     }
 
-    private void PostojiOglas(OglasRadnoMjesto oglas) =>
-        _fasada.Setup(f => f.DajOglasPoId(oglas.OglasID)).ReturnsAsync(oglas);
-
-    private async Task<OglasRadnoMjestoDetaljiViewModel> Detalji(int id) =>
-        (OglasRadnoMjestoDetaljiViewModel)((ViewResult)await _kontroler.Detalji(id)).Model!;
-
-    private static PrijavaRadnoMjesto Prijava(int id, string majstorId, Majstor? majstor = null) => new()
-    {
-        ID = id, OglasID = 1, MajstorID = majstorId, Majstor = majstor!, StatusPrijave = Status.NaCekanju,
-        VrijemePrijave = new DateTime(2026, 11, 10, 0, 0, 0, DateTimeKind.Utc)
-    };
-
     // ---------- Index ----------
 
     [TestMethod]
@@ -109,10 +97,10 @@ public class OglasRadnoMjestoControllerTests
         var oglas = OglasRadnoMjesto(1);
         oglas.Uvjeti = new List<UvjetOglasa> { new() { TekstUvjeta = "Iskustvo 2 godine" } };
         oglas.VozackeDozvole = new List<OglasVozackaDozvola> { new() { VozackaDozvola = VozackaDozvola.B } };
-        PostojiOglas(oglas);
+        _fasada.PostojiOglas(oglas);
 
         // Act
-        var vm = await Detalji(1);
+        var vm = await _kontroler.ModelDetalja(1);
 
         // Assert
         Assert.AreEqual(oglas.Naslov, vm.Naslov);
@@ -129,11 +117,11 @@ public class OglasRadnoMjestoControllerTests
         var majstor = new Majstor { Id = "m1", Ime = "Mujo", Prezime = "Mujić", ProsjecnaOcjena = 4.5m, BrojRecenzija = 3 };
         var oglas = OglasRadnoMjesto(1);
         oglas.Prijave = new List<PrijavaRadnoMjesto> { Prijava(7, "m1", majstor) };
-        PostojiOglas(oglas);
+        _fasada.PostojiOglas(oglas);
         _userManager.Setup(m => m.FindByIdAsync("m1")).ReturnsAsync(new Majstor { UserName = "mujo" });
 
         // Act
-        var prijava = (await Detalji(1)).Prijave.Single();
+        var prijava = (await _kontroler.ModelDetalja(1)).Prijave.Single();
 
         // Assert
         Assert.AreEqual(7, prijava.PrijavaId);
@@ -150,10 +138,10 @@ public class OglasRadnoMjestoControllerTests
         // Arrange
         var oglas = OglasRadnoMjesto(1);
         oglas.Prijave = new List<PrijavaRadnoMjesto> { Prijava(7, "m1") };
-        PostojiOglas(oglas);
+        _fasada.PostojiOglas(oglas);
 
         // Act
-        var prijava = (await Detalji(1)).Prijave.Single();
+        var prijava = (await _kontroler.ModelDetalja(1)).Prijave.Single();
 
         // Assert
         Assert.AreEqual("m1", prijava.MajstorUsername);
@@ -170,10 +158,10 @@ public class OglasRadnoMjestoControllerTests
         oglas.Prijave = null!;
         oglas.Uvjeti = null!;
         oglas.VozackeDozvole = null!;
-        PostojiOglas(oglas);
+        _fasada.PostojiOglas(oglas);
 
         // Act
-        var vm = await Detalji(1);
+        var vm = await _kontroler.ModelDetalja(1);
 
         // Assert
         Assert.AreEqual(0, vm.Prijave.Count + vm.Uvjeti.Count + vm.VozackeDozvole.Count);
@@ -187,11 +175,11 @@ public class OglasRadnoMjestoControllerTests
     public async Task Detalji_UlogaKorisnika_OdredjujeMozeLiSePrijaviti(string korisnikId, string uloga, bool moze)
     {
         // Arrange
-        PostojiOglas(OglasRadnoMjesto(1));
+        _fasada.PostojiOglas(OglasRadnoMjesto(1));
         TestHelpers.PrijaviKorisnika(_kontroler, korisnikId, uloga);
 
         // Act
-        var vm = await Detalji(1);
+        var vm = await _kontroler.ModelDetalja(1);
 
         // Assert
         Assert.AreEqual(moze, vm.MozeApplicirati);
@@ -204,11 +192,11 @@ public class OglasRadnoMjestoControllerTests
         // Arrange
         var oglas = OglasRadnoMjesto(1);
         oglas.Prijave = new List<PrijavaRadnoMjesto> { Prijava(7, "m1") };
-        PostojiOglas(oglas);
+        _fasada.PostojiOglas(oglas);
         TestHelpers.PrijaviKorisnika(_kontroler, "m1", "Majstor");
 
         // Act
-        var vm = await Detalji(1);
+        var vm = await _kontroler.ModelDetalja(1);
 
         // Assert
         Assert.IsTrue(vm.VecApplicirao);
@@ -222,11 +210,11 @@ public class OglasRadnoMjestoControllerTests
     public async Task Detalji_KorisnikIUloga_OdredjujeDaLiJeVlasnik(string korisnikId, string uloga, bool jeVlasnik)
     {
         // Arrange
-        PostojiOglas(OglasRadnoMjesto(1));
+        _fasada.PostojiOglas(OglasRadnoMjesto(1));
         TestHelpers.PrijaviKorisnika(_kontroler, korisnikId, uloga);
 
         // Act
-        var vm = await Detalji(1);
+        var vm = await _kontroler.ModelDetalja(1);
 
         // Assert
         Assert.AreEqual(jeVlasnik, vm.JeVlasnik);
@@ -310,7 +298,7 @@ public class OglasRadnoMjestoControllerTests
     public async Task UrediOglas_Get_TudjiOglas_VracaNaDetaljeSaGreskom()
     {
         // Arrange
-        PostojiOglas(OglasRadnoMjesto(1, vlasnikId: DrugiKorisnikId));
+        _fasada.PostojiOglas(OglasRadnoMjesto(1, vlasnikId: DrugiKorisnikId));
 
         // Act
         var rezultat = await _kontroler.UrediOglas(1);
@@ -325,7 +313,7 @@ public class OglasRadnoMjestoControllerTests
     public async Task UrediOglas_Get_NeaktivanOglas_VracaNaDetaljeSaGreskom()
     {
         // Arrange
-        PostojiOglas(OglasRadnoMjesto(1, status: Status.Neaktivan));
+        _fasada.PostojiOglas(OglasRadnoMjesto(1, status: Status.Neaktivan));
 
         // Act
         var rezultat = await _kontroler.UrediOglas(1);
@@ -343,7 +331,7 @@ public class OglasRadnoMjestoControllerTests
         var oglas = OglasRadnoMjesto(1);
         oglas.Uvjeti = new List<UvjetOglasa> { new() { TekstUvjeta = "Vozačka B" } };
         oglas.Kategorije = new[] { new OglasKategorija { KategorijaID = 2 } };
-        PostojiOglas(oglas);
+        _fasada.PostojiOglas(oglas);
 
         // Act
         var dto = (UrediOglasRadnoMjestoDto)((ViewResult)await _kontroler.UrediOglas(1)).Model!;
@@ -363,7 +351,7 @@ public class OglasRadnoMjestoControllerTests
         var oglas = OglasRadnoMjesto(1);
         oglas.Uvjeti = null!;
         oglas.VozackeDozvole = null!;
-        PostojiOglas(oglas);
+        _fasada.PostojiOglas(oglas);
 
         // Act
         var dto = (UrediOglasRadnoMjestoDto)((ViewResult)await _kontroler.UrediOglas(1)).Model!;
@@ -401,7 +389,7 @@ public class OglasRadnoMjestoControllerTests
     public async Task UrediOglas_Post_TudjiOglas_NeUredjujeOglas()
     {
         // Arrange
-        PostojiOglas(OglasRadnoMjesto(1, vlasnikId: DrugiKorisnikId));
+        _fasada.PostojiOglas(OglasRadnoMjesto(1, vlasnikId: DrugiKorisnikId));
 
         // Act
         var rezultat = await _kontroler.UrediOglas(1, UrediRadnoMjestoDto(1), null);
@@ -416,7 +404,7 @@ public class OglasRadnoMjestoControllerTests
     public async Task UrediOglas_Post_PrazniUvjeti_UklanjaPrazneUvjete()
     {
         // Arrange
-        PostojiOglas(OglasRadnoMjesto(1));
+        _fasada.PostojiOglas(OglasRadnoMjesto(1));
         var dto = UrediRadnoMjestoDto(1);
         dto.Uvjeti = new List<string> { "Vozačka B", "", "   " };
 
@@ -432,7 +420,7 @@ public class OglasRadnoMjestoControllerTests
     public async Task UrediOglas_Post_UvjetiNisuPoslani_PostavljaPraznuListu()
     {
         // Arrange
-        PostojiOglas(OglasRadnoMjesto(1));
+        _fasada.PostojiOglas(OglasRadnoMjesto(1));
         var dto = UrediRadnoMjestoDto(1);
         dto.Uvjeti = null!;
 
@@ -451,7 +439,7 @@ public class OglasRadnoMjestoControllerTests
     public async Task UrediOglas_Post_DozvoljenFormatSlike_SpremaNovuSliku(string ime)
     {
         // Arrange
-        PostojiOglas(OglasRadnoMjesto(1));
+        _fasada.PostojiOglas(OglasRadnoMjesto(1));
         var dto = UrediRadnoMjestoDto(1);
 
         // Act
@@ -466,7 +454,7 @@ public class OglasRadnoMjestoControllerTests
     public async Task UrediOglas_Post_NedozvoljenFormatSlike_VracaFormuSaGreskomZaSliku()
     {
         // Arrange
-        PostojiOglas(OglasRadnoMjesto(1));
+        _fasada.PostojiOglas(OglasRadnoMjesto(1));
         var dto = UrediRadnoMjestoDto(1);
 
         // Act
@@ -482,7 +470,7 @@ public class OglasRadnoMjestoControllerTests
     public async Task UrediOglas_Post_SlikaVecaOd5MB_VracaFormuSaGreskomZaSliku()
     {
         // Arrange
-        PostojiOglas(OglasRadnoMjesto(1));
+        _fasada.PostojiOglas(OglasRadnoMjesto(1));
         var dto = UrediRadnoMjestoDto(1);
 
         // Act
@@ -498,7 +486,7 @@ public class OglasRadnoMjestoControllerTests
     public async Task UrediOglas_Post_PraznaSlika_ZadrzavaStaruSlikuBezSpremanja()
     {
         // Arrange
-        PostojiOglas(OglasRadnoMjesto(1));
+        _fasada.PostojiOglas(OglasRadnoMjesto(1));
         var dto = UrediRadnoMjestoDto(1);
 
         // Act
@@ -514,7 +502,7 @@ public class OglasRadnoMjestoControllerTests
     public async Task UrediOglas_Post_IspravanModel_UredjujeIPreusmjeravaNaDetalje()
     {
         // Arrange
-        PostojiOglas(OglasRadnoMjesto(1));
+        _fasada.PostojiOglas(OglasRadnoMjesto(1));
         var dto = UrediRadnoMjestoDto(1);
 
         // Act
@@ -530,7 +518,7 @@ public class OglasRadnoMjestoControllerTests
     public async Task UrediOglas_Post_ServisBaciIzuzetak_VracaFormuSaGreskom()
     {
         // Arrange
-        PostojiOglas(OglasRadnoMjesto(1));
+        _fasada.PostojiOglas(OglasRadnoMjesto(1));
         var dto = UrediRadnoMjestoDto(1);
         _fasada.Setup(f => f.UrediOglas(dto)).ThrowsAsync(new Exception("Baza nije dostupna."));
 
@@ -561,7 +549,7 @@ public class OglasRadnoMjestoControllerTests
     {
         // Arrange
         var oglas = OglasRadnoMjesto(1);
-        PostojiOglas(oglas);
+        _fasada.PostojiOglas(oglas);
 
         // Act
         var rezultat = await _kontroler.ObrisiOglas(1);
@@ -586,7 +574,7 @@ public class OglasRadnoMjestoControllerTests
     public async Task PotvrdaBrisanjaOglasa_TudjiOglas_NeBriseOglas()
     {
         // Arrange
-        PostojiOglas(OglasRadnoMjesto(1, vlasnikId: DrugiKorisnikId));
+        _fasada.PostojiOglas(OglasRadnoMjesto(1, vlasnikId: DrugiKorisnikId));
 
         // Act
         await _kontroler.PotvrdaBrisanjaOglasa(1);
@@ -601,7 +589,7 @@ public class OglasRadnoMjestoControllerTests
     public async Task PotvrdaBrisanjaOglasa_VlastitiOglas_DeaktiviraOglas()
     {
         // Arrange
-        PostojiOglas(OglasRadnoMjesto(1));
+        _fasada.PostojiOglas(OglasRadnoMjesto(1));
 
         // Act
         var rezultat = await _kontroler.PotvrdaBrisanjaOglasa(1);
@@ -616,7 +604,7 @@ public class OglasRadnoMjestoControllerTests
     public async Task PotvrdaBrisanjaOglasa_OglasNestaoPriBrisanju_VracaNotFound()
     {
         // Arrange
-        PostojiOglas(OglasRadnoMjesto(1));
+        _fasada.PostojiOglas(OglasRadnoMjesto(1));
         _fasada.Setup(f => f.ObrisiOglas(1)).ThrowsAsync(new KeyNotFoundException());
 
         // Act

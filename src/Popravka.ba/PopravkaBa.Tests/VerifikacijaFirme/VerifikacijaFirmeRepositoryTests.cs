@@ -30,13 +30,6 @@ public class VerifikacijaFirmeRepositoryTests
     [TestCleanup]
     public async Task OslobodiBazu() => await _baza.DisposeAsync();
 
-    private async Task Ubaci(params EmailVerifikacijaFirme[] zahtjevi)
-    {
-        _baza.EmailVerifikacijaFirme.AddRange(zahtjevi);
-        await _baza.SaveChangesAsync();
-        _baza.ChangeTracker.Clear();
-    }
-
     [TestMethod]
     [Owner("Aid Mustafić")]
     public async Task DodajAsync_NoviZahtjev_SnimaZahtjevUBazu()
@@ -53,7 +46,7 @@ public class VerifikacijaFirmeRepositoryTests
     public async Task DajZadnjuZaFirmuAsync_DvaZahtjeva_VracaNajnoviji()
     {
         // Arrange
-        await Ubaci(Zahtjev(1, "f1", danaUnazad: 10), Zahtjev(2, "f1", danaUnazad: 1), Zahtjev(3, "f2", danaUnazad: 0));
+        await _baza.Ubaci(Zahtjev(1, "f1", danaUnazad: 10), Zahtjev(2, "f1", danaUnazad: 1), Zahtjev(3, "f2", danaUnazad: 0));
 
         // Act
         var zahtjev = await _repo.DajZadnjuZaFirmuAsync("f1");
@@ -67,7 +60,7 @@ public class VerifikacijaFirmeRepositoryTests
     public async Task DajZadnjuZaFirmuAsync_FirmaBezZahtjeva_VracaNull()
     {
         // Arrange
-        await Ubaci(Zahtjev(1, "f1"));
+        await _baza.Ubaci(Zahtjev(1, "f1"));
 
         // Act
         var zahtjev = await _repo.DajZadnjuZaFirmuAsync("f2");
@@ -81,7 +74,7 @@ public class VerifikacijaFirmeRepositoryTests
     public async Task DajNaCekanjuAsync_RazlicitiStatusi_VracaSamoNaCekanjuOdNajstarijeg()
     {
         // Arrange
-        await Ubaci(
+        await _baza.Ubaci(
             Zahtjev(1, "f1", danaUnazad: 1),
             Zahtjev(2, "f2", danaUnazad: 5),
             Zahtjev(3, "f1", Status.Prihvaceno, danaUnazad: 9));
@@ -98,7 +91,7 @@ public class VerifikacijaFirmeRepositoryTests
     public async Task DajNaCekanjuAsync_ZahtjevFirmeSaKategorijom_UcitavaFirmuIKategoriju()
     {
         // Arrange
-        await Ubaci(Zahtjev(1, "f1"));
+        await _baza.Ubaci(Zahtjev(1, "f1"));
 
         // Act
         var zahtjev = (await _repo.DajNaCekanjuAsync()).Single();
@@ -112,7 +105,7 @@ public class VerifikacijaFirmeRepositoryTests
     public async Task DajPoIdAsync_PostojeciZahtjev_VracaZahtjevSaFirmom()
     {
         // Arrange
-        await Ubaci(Zahtjev(1, "f2"));
+        await _baza.Ubaci(Zahtjev(1, "f2"));
 
         // Act
         var zahtjev = await _repo.DajPoIdAsync(1);
@@ -137,7 +130,7 @@ public class VerifikacijaFirmeRepositoryTests
     public async Task SacuvajAsync_IzmijenjenStatus_SnimaIzmjenu()
     {
         // Arrange
-        await Ubaci(Zahtjev(1, "f1"));
+        await _baza.Ubaci(Zahtjev(1, "f1"));
         var zahtjev = await _repo.DajPoIdAsync(1);
         zahtjev!.StatusVerifikacije = Status.Odbijeno;
 

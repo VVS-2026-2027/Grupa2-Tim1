@@ -2,7 +2,10 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using PopravkaBa.Application.Services.Interface;
 using PopravkaBa.Domain.Models;
+using PopravkaBa.Web.Controllers;
+using PopravkaBa.Web.Models.ViewModels;
 
 namespace PopravkaBa.Tests.Oglasi;
 
@@ -45,4 +48,21 @@ internal static class OglasControllerTestHelper
         var pogled = Assert.IsInstanceOfType<ViewResult>(rezultat);
         Assert.AreSame(model, pogled.Model);
     }
+
+    // Fasada vraća zadani oglas kad kontroler traži oglas po njegovom id-u
+    internal static void PostojiOglas(this Mock<IOglasMajstoraFacade> fasada, OglasMajstora oglas) =>
+        fasada.Setup(f => f.DajOglasPoId(oglas.OglasID)).ReturnsAsync(oglas);
+
+    internal static void PostojiOglas(this Mock<IOglasRadnoMjestoFacade> fasada, OglasRadnoMjesto oglas) =>
+        fasada.Setup(f => f.DajOglasPoId(oglas.OglasID)).ReturnsAsync(oglas);
+
+    internal static void PostojiOglas(this Mock<IOglasUslugeFacade> fasada, OglasUsluge oglas) =>
+        fasada.Setup(f => f.DajOglasPoId(oglas.OglasID)).ReturnsAsync(oglas);
+
+    // Model pogleda koji vrati akcija Detalji (ne zove se Detalji jer bi akcija kontrolera imala prednost)
+    internal static async Task<OglasRadnoMjestoDetaljiViewModel> ModelDetalja(this OglasRadnoMjestoController kontroler, int id) =>
+        (OglasRadnoMjestoDetaljiViewModel)((ViewResult)await kontroler.Detalji(id)).Model!;
+
+    internal static async Task<OglasUslugeDetaljiViewModel> ModelDetalja(this OglasUslugeController kontroler, int id) =>
+        (OglasUslugeDetaljiViewModel)((ViewResult)await kontroler.Detalji(id)).Model!;
 }

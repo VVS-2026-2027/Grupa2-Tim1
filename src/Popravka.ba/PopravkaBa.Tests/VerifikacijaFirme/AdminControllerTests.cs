@@ -6,6 +6,7 @@ using PopravkaBa.Domain.Interfaces;
 using PopravkaBa.Domain.Models;
 using PopravkaBa.Web.Controllers;
 using PopravkaBa.Web.Models.ViewModels;
+using static PopravkaBa.Tests.VerifikacijaFirme.AdminControllerTestHelper;
 using static PopravkaBa.Tests.VerifikacijaFirme.VerifikacijaFirmeRepositoryTestHelper;
 
 namespace PopravkaBa.Tests.VerifikacijaFirme;
@@ -33,25 +34,6 @@ public class AdminControllerTests
         TestHelpers.PrijaviKorisnika(_kontroler, "admin", "Administrator");
     }
 
-    private static Firma FirmaSaKategorijom() => new()
-    {
-        Id = "f1", UserName = "haso.instalacije", Email = "firma@popravka.ba", NazivFirme = "Haso instalacije d.o.o.",
-        Kategorije = new List<IzvrsilacKategorija>
-        {
-            new() { Kategorija = null! },
-            new() { Kategorija = new Kategorija { Naziv = "Vodoinstalacije" } }
-        }
-    };
-
-    private static Recenzija PrijavljenaRecenzija(IzvrsilacUsluge? izvrsilac) => new()
-    {
-        RecenzijaID = 3, Komentar = "Nije došao", Izvrsilac = izvrsilac!, Prijavljena = true,
-        RazlogPrijave = "Uvredljiv sadržaj", DatumPrijave = new DateTime(2026, 11, 18, 0, 0, 0, DateTimeKind.Utc)
-    };
-
-    private async Task<AdminDashboardViewModel> Index() =>
-        (AdminDashboardViewModel)((ViewResult)await _kontroler.Index()).Model!;
-
     // ---------- Index ----------
 
     [TestMethod]
@@ -64,7 +46,7 @@ public class AdminControllerTests
         _verifikacija.Setup(v => v.DajZahtjeveNaCekanjuAsync()).ReturnsAsync(new[] { zahtjev });
 
         // Act
-        var stavka = (await Index()).ZahtjeviVerifikacije.Single();
+        var stavka = (await _kontroler.ModelIndexa()).ZahtjeviVerifikacije.Single();
 
         // Assert
         Assert.AreEqual(1, stavka.VerifikacioniId);
@@ -83,7 +65,7 @@ public class AdminControllerTests
         _verifikacija.Setup(v => v.DajZahtjeveNaCekanjuAsync()).ReturnsAsync(new[] { zahtjev });
 
         // Act
-        var stavka = (await Index()).ZahtjeviVerifikacije.Single();
+        var stavka = (await _kontroler.ModelIndexa()).ZahtjeviVerifikacije.Single();
 
         // Assert
         Assert.AreEqual("Vodoinstalacije", stavka.Kategorija);
@@ -97,7 +79,7 @@ public class AdminControllerTests
         _verifikacija.Setup(v => v.DajZahtjeveNaCekanjuAsync()).ReturnsAsync(new[] { Zahtjev(1, "f1") });
 
         // Act
-        var stavka = (await Index()).ZahtjeviVerifikacije.Single();
+        var stavka = (await _kontroler.ModelIndexa()).ZahtjeviVerifikacije.Single();
 
         // Assert
         Assert.IsNull(stavka.Email);
@@ -112,7 +94,7 @@ public class AdminControllerTests
         _recenzije.Setup(r => r.DajPrijavljeneRecenzije()).ReturnsAsync(new[] { PrijavljenaRecenzija(izvrsilac) });
 
         // Act
-        var stavka = (await Index()).PrijavljeneRecenzije.Single();
+        var stavka = (await _kontroler.ModelIndexa()).PrijavljeneRecenzije.Single();
 
         // Assert
         Assert.AreEqual(3, stavka.RecenzijaId);
@@ -129,7 +111,7 @@ public class AdminControllerTests
         _recenzije.Setup(r => r.DajPrijavljeneRecenzije()).ReturnsAsync(new[] { PrijavljenaRecenzija(null) });
 
         // Act
-        var stavka = (await Index()).PrijavljeneRecenzije.Single();
+        var stavka = (await _kontroler.ModelIndexa()).PrijavljeneRecenzije.Single();
 
         // Assert
         Assert.AreEqual("Nepoznato", stavka.IzvrsilacIme);

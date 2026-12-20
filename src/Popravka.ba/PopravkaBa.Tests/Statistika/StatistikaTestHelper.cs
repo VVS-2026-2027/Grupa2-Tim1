@@ -1,3 +1,4 @@
+using PopravkaBa.Application.Strategies.Interface;
 using PopravkaBa.Domain.Enums;
 using PopravkaBa.Domain.Models;
 using PopravkaBa.Domain.Records;
@@ -33,4 +34,16 @@ internal static class StatistikaTestHelper
 
     internal static StatistikaMetaRecord PraznaMeta() =>
         new(null, Array.Empty<StatistikaRecord>(), Array.Empty<StatistikaRecord>());
+
+    // Tri reda gdje je redoslijed različit po svakoj koloni
+    internal static IQueryable<MjesecnaStatistikaKompozicija> Redovi() => new[]
+    {
+        Red("a", ocjena: 4.0m, poslovi: 9, kategorija: "Stolarija", mjesto: "Zenica", ime: "Bakir"),
+        Red("b", ocjena: 5.0m, poslovi: 1, kategorija: "Elektro", mjesto: "Mostar", ime: "Amar"),
+        Red("c", ocjena: 3.0m, poslovi: 5, kategorija: "Vodoinstalacije", mjesto: "Sarajevo", ime: "Cerin")
+    }.AsQueryable();
+
+    // Id-evi izvršilaca redom kojim ih strategija poreda
+    internal static string[] Poredaj(IStatistikaStrategy strategija, Sortiranje smjer) =>
+        strategija.Primijeni(Redovi(), smjer).Select(r => r.IzvrsilacID).ToArray();
 }

@@ -19,6 +19,14 @@ public static class TestHelpers
             .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
             .Options);
 
+    // Snimi entitete u bazu i očisti praćenje, pa test čita svježe podatke iz baze, a ne objekte iz memorije
+    public static async Task Ubaci(this ApplicationDbContext baza, params object[] entiteti)
+    {
+        baza.AddRange(entiteti);
+        await baza.SaveChangesAsync();
+        baza.ChangeTracker.Clear();
+    }
+
     public static Mock<UserManager<ApplicationUser>> MockUserManager() =>
         new(Mock.Of<IUserStore<ApplicationUser>>(), null!, null!, null!, null!, null!, null!, null!, null!);
 

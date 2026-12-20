@@ -1,3 +1,4 @@
+using Popravka.ba.Data;
 using PopravkaBa.Application.DTOs;
 using PopravkaBa.Domain.Enums;
 using PopravkaBa.Domain.Models;
@@ -140,4 +141,35 @@ internal static class OglasiTestHelper
         KategorijeID = new List<int> { 2 },
         Slika = slika
     };
+
+    // Prijava majstora na oglas radnog mjesta 1
+    internal static PrijavaRadnoMjesto Prijava(int id, string majstorId, Majstor? majstor = null) => new()
+    {
+        ID = id, OglasID = 1, MajstorID = majstorId, Majstor = majstor!, StatusPrijave = Status.NaCekanju,
+        VrijemePrijave = new DateTime(2026, 11, 10, 0, 0, 0, DateTimeKind.Utc)
+    };
+
+    internal static PonudaUsluge Ponuda(int id, string izvrsilacId, int? cijena = 100,
+        Status status = Status.NaCekanju, IzvrsilacUsluge? izvrsilac = null, int oglasId = 1) => new()
+    {
+        ID = id, OglasUslugeID = oglasId, IzvrsilacID = izvrsilacId, Izvrsilac = izvrsilac!, Cijena = cijena,
+        StatusPonude = status, Poruka = "Mogu sutra",
+        DatumPocetkaUsluge = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc)
+    };
+
+    // Oglas sa kategorijom 1, da kontroler računa prosječnu cijenu kategorije
+    internal static OglasUsluge OglasSaKategorijom(params PonudaUsluge[] ponude)
+    {
+        var oglas = OglasUsluge(1);
+        oglas.Kategorije = new[] { new OglasKategorija { KategorijaID = 1, Kategorija = new Kategorija { Naziv = "Soboslikarstvo" } } };
+        oglas.Ponude = ponude.ToList();
+        return oglas;
+    }
+
+    // Najniža cijena koju repozitorij upiše vlasniku oglasa, pročitana svježe iz baze
+    internal static int? MinCijenaVlasnika(this ApplicationDbContext baza)
+    {
+        baza.ChangeTracker.Clear();
+        return baza.ApplicationUsers.OfType<IzvrsilacUsluge>().Single(u => u.Id == VlasnikId).MinCijenaUsluge;
+    }
 }

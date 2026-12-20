@@ -1,6 +1,9 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
+using NuGet.ContentModel;
 using PopravkaBa.Application.DTOs;
 using PopravkaBa.Application.Services.Interface;
 using PopravkaBa.Domain.Enums;
@@ -45,29 +48,6 @@ public class OglasUslugeControllerTests
         TestHelpers.PrijaviKorisnika(_kontroler, VlasnikId, "Klijent");
     }
 
-    private void PostojiOglas(OglasUsluge oglas) =>
-        _fasada.Setup(f => f.DajOglasPoId(oglas.OglasID)).ReturnsAsync(oglas);
-
-    private async Task<OglasUslugeDetaljiViewModel> Detalji(int id) =>
-        (OglasUslugeDetaljiViewModel)((ViewResult)await _kontroler.Detalji(id)).Model!;
-
-    private static PonudaUsluge Ponuda(int id, string izvrsilacId, int? cijena = 100,
-        Status status = Status.NaCekanju, IzvrsilacUsluge? izvrsilac = null) => new()
-    {
-        ID = id, OglasUslugeID = 1, IzvrsilacID = izvrsilacId, Izvrsilac = izvrsilac!, Cijena = cijena,
-        StatusPonude = status, Poruka = "Mogu sutra",
-        DatumPocetkaUsluge = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc)
-    };
-
-    // Oglas sa kategorijom 1, da kontroler računa prosječnu cijenu kategorije
-    private static OglasUsluge OglasSaKategorijom(params PonudaUsluge[] ponude)
-    {
-        var oglas = OglasUsluge(1);
-        oglas.Kategorije = new[] { new OglasKategorija { KategorijaID = 1, Kategorija = new Kategorija { Naziv = "Soboslikarstvo" } } };
-        oglas.Ponude = ponude.ToList();
-        return oglas;
-    }
-
     // ---------- Index ----------
 
     [TestMethod]
@@ -103,6 +83,8 @@ public class OglasUslugeControllerTests
 
     // ---------- Detalji ----------
 
+    // White-box: Path coverage: P1 (1->2->20), Oglas ne postoji
+    // White-box: Branch coverage: Odluka 1 (oglas is null) = true
     [TestMethod]
     [Owner("Aid Mustafić")]
     public async Task Detalji_NepostojeciOglas_VracaNotFound()
@@ -114,138 +96,160 @@ public class OglasUslugeControllerTests
         Assert.IsInstanceOfType<NotFoundResult>(rezultat);
     }
 
-    [TestMethod]
-    [Owner("Aid Mustafić")]
-    public async Task Detalji_PostojeciOglas_MapiraPodatkeOglasa()
-    {
-        // Arrange
-        var oglas = OglasSaKategorijom();
-        PostojiOglas(oglas);
-
-        // Act
-        var vm = await Detalji(1);
-
-        // Assert
-        Assert.AreEqual(oglas.Naslov, vm.Naslov);
-        Assert.AreEqual(oglas.MinBudzet, vm.MinBudzet);
-        Assert.AreEqual(oglas.MaxBudzet, vm.MaxBudzet);
-        CollectionAssert.AreEqual(new[] { "Soboslikarstvo" }, vm.Kategorije);
-    }
-
-    [TestMethod]
-    [Owner("Aid Mustafić")]
-    public async Task Detalji_OglasSaPonudom_MapiraPodatkeIzvrsioca()
-    {
-        // Arrange
-        var izvrsilac = new Majstor { Id = "m1", Ime = "Mujo", Prezime = "Mujić", ProsjecnaOcjena = 4.2m, BrojRecenzija = 6 };
-        PostojiOglas(OglasSaKategorijom(Ponuda(5, "m1", izvrsilac: izvrsilac)));
-        _userManager.Setup(m => m.FindByIdAsync("m1")).ReturnsAsync(new Majstor { UserName = "mujo" });
-
-        // Act
-        var ponuda = (await Detalji(1)).Ponude.Single();
-
-        // Assert
-        Assert.AreEqual(5, ponuda.PonudaId);
-        Assert.AreEqual("mujo", ponuda.IzvrsilacUsername);
-        Assert.AreEqual("Mujo Mujić", ponuda.IzvrsilacIme);
-        Assert.AreEqual(4.2m, ponuda.ProsjecnaOcjena);
-        Assert.AreEqual("Mogu sutra", ponuda.Poruka);
-    }
-
-    [TestMethod]
-    [Owner("Aid Mustafić")]
-    public async Task Detalji_PonudaBezIzvrsioca_KoristiZamjenskeVrijednosti()
-    {
-        // Arrange
-        PostojiOglas(OglasSaKategorijom(Ponuda(5, "m1")));
-
-        // Act
-        var ponuda = (await Detalji(1)).Ponude.Single();
-
-        // Assert
-        Assert.AreEqual("m1", ponuda.IzvrsilacUsername);
-        Assert.AreEqual("—", ponuda.IzvrsilacIme);
-    }
-
-    [TestMethod]
-    [Owner("Aid Mustafić")]
-    public async Task Detalji_PoznatProsjekKategorije_RacunaRazlikuCijeneOdProsjeka()
-    {
-        // Arrange
-        PostojiOglas(OglasSaKategorijom(Ponuda(5, "m1", cijena: 130)));
-        _ponude.Setup(p => p.DajProsjekCijenePoKategorijama(It.Is<IEnumerable<int>>(k => k.Single() == 1)))
-            .ReturnsAsync(100m);
-
-        // Act
-        var vm = await Detalji(1);
-
-        // Assert
-        Assert.AreEqual(100m, vm.ProsjecnaCijenaPonude);
-        Assert.AreEqual(30m, vm.Ponude.Single().RazlikaOdProsjeka);
-    }
-
-    [TestMethod]
-    [Owner("Aid Mustafić")]
-    public async Task Detalji_NemaProsjekaKategorije_RazlikaJeNull()
-    {
-        // Arrange
-        PostojiOglas(OglasSaKategorijom(Ponuda(5, "m1", cijena: 130)));
-
-        // Act
-        var vm = await Detalji(1);
-
-        // Assert
-        Assert.IsNull(vm.Ponude.Single().RazlikaOdProsjeka);
-    }
-
+    // White-box: Path coverage: P2 (1->3->6->7->9->11->12->16->17->20), nema ponuda ni kategorija
+    // White-box: Branch coverage: odluke 1 = false, 3 = false, 6 = null, 9 = false, 17 = false
+    // White-box: Data flow – DU par prosjecnaCijenaKategorije (def u čvoru 11 -> c-use u viewmodelu)
     [TestMethod]
     [Owner("Aid Mustafić")]
     public async Task Detalji_OglasBezKategorija_NeTraziProsjekCijene()
     {
         // Arrange
-        PostojiOglas(OglasUsluge(1));
+        _fasada.PostojiOglas(OglasUsluge(1));
 
         // Act
-        var vm = await Detalji(1);
+        var vm = await _kontroler.ModelDetalja(1);
 
         // Assert
         Assert.IsNull(vm.ProsjecnaCijenaPonude);
         _ponude.Verify(p => p.DajProsjekCijenePoKategorijama(It.IsAny<IEnumerable<int>>()), Times.Never);
     }
 
+    // White-box: Path coverage: P3 (1->3->4->6->7->9->11->12->16->17->20), prazna lista ponuda
+    // White-box: Branch coverage: odluka 3 = true
+    // White-box: Loop coverage: 0 prolaza kroz obje petlje
     [TestMethod]
     [Owner("Aid Mustafić")]
-    [DataRow("m1", "Majstor", true)]
-    [DataRow("f1", "Firma", true)]
-    [DataRow(DrugiKorisnikId, "Klijent", false)]
-    public async Task Detalji_UlogaKorisnika_OdredjujeMozeLiPoslatiPonudu(string korisnikId, string uloga, bool moze)
+    public async Task Detalji_PraznaListaPonuda_VracaPraznePonude()
     {
         // Arrange
-        PostojiOglas(OglasUsluge(1));
-        TestHelpers.PrijaviKorisnika(_kontroler, korisnikId, uloga);
+        var oglas = OglasUsluge(1);
+        oglas.Ponude = new List<PonudaUsluge>();
+        _fasada.PostojiOglas(oglas);
 
         // Act
-        var vm = await Detalji(1);
+        var vm = await _kontroler.ModelDetalja(1);
 
         // Assert
-        Assert.AreEqual(moze, vm.MozeApplicirati);
+        Assert.IsFalse(vm.Ponude.Any());
     }
 
+    // White-box: Path coverage: P4 (1->3->4->5->4->6->7->9->11->12->16->17->20), jedna ponuda bez cijene
+    // White-box: Loop coverage: 1 prolaz kroz prvu petlju, 0 kroz drugu
     [TestMethod]
     [Owner("Aid Mustafić")]
-    public async Task Detalji_IzvrsilacPoslaoPonudu_OznacavaDaJeVecPoslao()
+    public async Task Detalji_PonudaBezCijene_RazlikaOdProsjekaJeNull()
     {
         // Arrange
-        PostojiOglas(OglasSaKategorijom(Ponuda(5, "m1")));
-        TestHelpers.PrijaviKorisnika(_kontroler, "m1", "Majstor");
+        var oglas = OglasUsluge(1);
+        oglas.Ponude = new List<PonudaUsluge> { Ponuda(5, "m1", cijena: null) };
+        _fasada.PostojiOglas(oglas);
 
         // Act
-        var vm = await Detalji(1);
+        var vm = await _kontroler.ModelDetalja(1);
 
         // Assert
-        Assert.IsTrue(vm.VecApplicirao);
+        Assert.IsNull(vm.Ponude.Single().RazlikaOdProsjeka);
+        Assert.IsNull(vm.ProsjecnaCijenaPonude);
     }
 
+    // White-box: Path coverage – P5: 1->3->4->5->4->6->8->9->11->12->16->17->20 (prazna lista kategorija)
+    // White-box: Branch coverage – odluka 6 (Kategorije) = nije null, odluka 9 (Any) = false
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_PraznaListaKategorija_NeTraziProsjekCijene()
+    {
+        // Arrange
+        var oglas = OglasUsluge(1);
+        oglas.Ponude = new List<PonudaUsluge> { Ponuda(5, "m1", cijena: null) };
+        oglas.Kategorije = Array.Empty<OglasKategorija>();
+        _fasada.PostojiOglas(oglas);
+
+        // Act
+        var vm = await _kontroler.ModelDetalja(1);
+
+        // Assert
+        Assert.IsNull(vm.ProsjecnaCijenaPonude);
+        _ponude.Verify(p => p.DajProsjekCijenePoKategorijama(It.IsAny<IEnumerable<int>>()), Times.Never);
+    }
+
+    // White-box: Path coverage – P6: 1->3->4->5->4->6->8->9->10->12->16->17->20 (kategorija postoji, ponuda bez cijene)
+    // White-box: Branch coverage – odluka 9 (Any) = true
+    // White-box: Data flow – DU par prosjecnaCijenaKategorije (def u čvoru 10 -> c-use u viewmodelu)
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_OglasSaKategorijomIPonudomBezCijene_TraziProsjekCijene()
+    {
+        // Arrange
+        _fasada.PostojiOglas(OglasSaKategorijom(Ponuda(5, "m1", cijena: null)));
+        _ponude.Setup(p => p.DajProsjekCijenePoKategorijama(It.IsAny<IEnumerable<int>>())).ReturnsAsync(100m);
+
+        // Act
+        var vm = await _kontroler.ModelDetalja(1);
+
+        // Assert
+        Assert.AreEqual(100m, vm.ProsjecnaCijenaPonude);
+        Assert.IsNull(vm.Ponude.Single().RazlikaOdProsjeka);
+    }
+
+    // White-box: Path coverage – P7: 1->3->4->5->4->6->8->9->10->12->13->15->12->16->17->20 (prosjek nepoznat)
+    // White-box: Branch coverage – odluka 12 = ulazi u petlju, odluka 13 (HasValue) = false
+    // White-box: Data flow – DU par prosjecnaCijenaKategorije (def u čvoru 10 = null -> p-use 13->15)
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_NemaProsjekaKategorije_RazlikaJeNull()
+    {
+        // Arrange
+        _fasada.PostojiOglas(OglasSaKategorijom(Ponuda(5, "m1", cijena: 130)));
+
+        // Act
+        var vm = await _kontroler.ModelDetalja(1);
+
+        // Assert
+        Assert.IsNull(vm.Ponude.Single().RazlikaOdProsjeka);
+    }
+
+    // White-box: Path coverage – P8: 1->3->4->5->4->6->8->9->10->12->13->14->12->16->17->20 (prosjek poznat)
+    // White-box: Branch coverage – odluka 13 (HasValue) = true
+    // White-box: Loop coverage – 1 prolaz kroz obje petlje
+    // White-box: Data flow – DU par prosjecnaCijenaKategorije (def u čvoru 10 -> p-use 13->14)
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_PoznatProsjekKategorije_RacunaRazlikuCijeneOdProsjeka()
+    {
+        // Arrange
+        _fasada.PostojiOglas(OglasSaKategorijom(Ponuda(5, "m1", cijena: 130)));
+        _ponude.Setup(p => p.DajProsjekCijenePoKategorijama(It.Is<IEnumerable<int>>(k => k.Single() == 1)))
+            .ReturnsAsync(100m);
+
+        // Act
+        var vm = await _kontroler.ModelDetalja(1);
+
+        // Assert
+        Assert.AreEqual(100m, vm.ProsjecnaCijenaPonude);
+        Assert.AreEqual(30m, vm.Ponude.Single().RazlikaOdProsjeka);
+    }
+
+    // White-box: Path coverage – P9: 1->3->4->5->4->6->8->9->10->12->13->15->12->16->17->18->20 (nema prihvaćene ponude)
+    // White-box: Branch coverage – odluka 17 = true, odluka 18 (izvrsenaPonuda != null) = false
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_ZavrsenOglasBezPrihvacenePonude_NeProvjeravaRecenziju()
+    {
+        // Arrange
+        var oglas = OglasSaKategorijom(Ponuda(5, "m1", status: Status.Odbijeno));
+        oglas.StatusOglasa = Status.Isporuceno;
+        _fasada.PostojiOglas(oglas);
+
+        // Act
+        await _kontroler.ModelDetalja(1);
+
+        // Assert
+        _recenzije.Verify(r => r.MozeOstavitiRecenziju(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
+    // White-box: Path coverage – P10: 1->3->4->5->4->6->8->9->10->12->13->15->12->16->17->18->19->20 (vlasnik, završen posao)
+    // White-box: Branch coverage – odluka 18 (izvrsenaPonuda != null) = true
+    // White-box: MC/DC – čvor 17, T1: A (JeVlasnik) = T, B (Isporuceno) = T, C (id != null) = T -> true
     [TestMethod]
     [Owner("Aid Mustafić")]
     [DataRow(true, false)]
@@ -255,44 +259,249 @@ public class OglasUslugeControllerTests
         // Arrange
         var oglas = OglasSaKategorijom(Ponuda(5, "m1", status: Status.Isporuceno));
         oglas.StatusOglasa = Status.Isporuceno;
-        PostojiOglas(oglas);
+        _fasada.PostojiOglas(oglas);
         _recenzije.Setup(r => r.MozeOstavitiRecenziju(VlasnikId, "m1")).ReturnsAsync(mozeOstaviti);
 
         // Act
-        var vm = await Detalji(1);
+        var vm = await _kontroler.ModelDetalja(1);
 
         // Assert
         Assert.AreEqual(vecOcijenjen, vm.VecOcijenjen);
     }
 
+    // White-box: MC/DC – čvor 17, T2: A (JeVlasnik) = F, B = T, C = T -> false (par sa T1: utiče A)
+    // White-box: Condition coverage – uslov A = false
     [TestMethod]
     [Owner("Aid Mustafić")]
-    public async Task Detalji_ZavrsenOglasBezPrihvacenePonude_NeProvjeravaRecenziju()
+    public async Task Detalji_DrugiKorisnikIsporucenOglas_NeProvjeravaRecenziju()
     {
         // Arrange
-        var oglas = OglasSaKategorijom(Ponuda(5, "m1", status: Status.Odbijeno));
+        var oglas = OglasSaKategorijom(Ponuda(5, "m1", status: Status.Isporuceno));
         oglas.StatusOglasa = Status.Isporuceno;
-        PostojiOglas(oglas);
+        _fasada.PostojiOglas(oglas);
+        TestHelpers.PrijaviKorisnika(_kontroler, DrugiKorisnikId, "Klijent");
 
         // Act
-        await Detalji(1);
+        var vm = await _kontroler.ModelDetalja(1);
 
         // Assert
+        Assert.IsFalse(vm.VecOcijenjen);
         _recenzije.Verify(r => r.MozeOstavitiRecenziju(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
 
+    // White-box: MC/DC – čvor 17, T3: A = T, B (Isporuceno) = F, C = T -> false (par sa T1: utiče B)
+    // White-box: Condition coverage – uslov B = false
     [TestMethod]
     [Owner("Aid Mustafić")]
     public async Task Detalji_AktivanOglas_NeProvjeravaRecenziju()
     {
         // Arrange
-        PostojiOglas(OglasSaKategorijom(Ponuda(5, "m1", status: Status.Prihvaceno)));
+        _fasada.PostojiOglas(OglasSaKategorijom(Ponuda(5, "m1", status: Status.Prihvaceno)));
 
         // Act
-        await Detalji(1);
+        await _kontroler.ModelDetalja(1);
 
         // Assert
         _recenzije.Verify(r => r.MozeOstavitiRecenziju(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
+    // White-box: MC/DC – čvor 17, T4: A = T (administrator), B = T, C (id != null) = F -> false (par sa T1: utiče C)
+    // White-box: Condition coverage – uslov C = false
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_AdministratorBezIdKorisnika_NeProvjeravaRecenziju()
+    {
+        // Arrange
+        var oglas = OglasSaKategorijom(Ponuda(5, "m1", status: Status.Isporuceno));
+        oglas.StatusOglasa = Status.Isporuceno;
+        _fasada.PostojiOglas(oglas);
+        var admin = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.Role, "Administrator") }, "Test"));
+        _kontroler.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = admin } };
+
+        // Act
+        var vm = await _kontroler.ModelDetalja(1);
+
+        // Assert
+        Assert.IsTrue(vm.JeVlasnik);
+        Assert.IsFalse(vm.VecOcijenjen);
+        _recenzije.Verify(r => r.MozeOstavitiRecenziju(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
+    // White-box: MC/DC – MozeApplicirati = (A: Majstor || B: Firma) && !C (vlasnik)
+    //   (m1, Majstor):  A=T, B=F, C=F -> true
+    //   (f1, Firma):    A=F, B=T, C=F -> true  (par sa v2: utiče B)
+    //   (v2, Klijent):  A=F, B=F, C=F -> false (par sa m1: utiče A)
+    //   (v1, Majstor):  A=T, B=F, C=T -> false (par sa m1: utiče C)
+    // White-box: Condition coverage – svaki uslov je bio i true i false
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    [DataRow("m1", "Majstor", true)]
+    [DataRow("f1", "Firma", true)]
+    [DataRow(DrugiKorisnikId, "Klijent", false)]
+    [DataRow(VlasnikId, "Majstor", false)]
+    public async Task Detalji_UlogaKorisnika_OdredjujeMozeLiPoslatiPonudu(string korisnikId, string uloga, bool moze)
+    {
+        // Arrange
+        _fasada.PostojiOglas(OglasUsluge(1));
+        TestHelpers.PrijaviKorisnika(_kontroler, korisnikId, uloga);
+
+        // Act
+        var vm = await _kontroler.ModelDetalja(1);
+
+        // Assert
+        Assert.AreEqual(moze, vm.MozeApplicirati);
+    }
+
+    // White-box: MC/DC – JeVlasnik = A (id == vlasnik) || B (Administrator)
+    //   (v1, Klijent):       A=T, B=F -> true
+    //   (v2, Administrator): A=F, B=T -> true  (par sa v2/Klijent: utiče B)
+    //   (v2, Klijent):       A=F, B=F -> false (par sa v1/Klijent: utiče A)
+    // White-box: Condition coverage – svaki uslov je bio i true i false
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    [DataRow(VlasnikId, "Klijent", true)]
+    [DataRow(DrugiKorisnikId, "Administrator", true)]
+    [DataRow(DrugiKorisnikId, "Klijent", false)]
+    public async Task Detalji_VlasnistvoIliUlogaAdministratora_OdredjujeJeVlasnik(string korisnikId, string uloga, bool jeVlasnik)
+    {
+        // Arrange
+        _fasada.PostojiOglas(OglasUsluge(1));
+        TestHelpers.PrijaviKorisnika(_kontroler, korisnikId, uloga);
+
+        // Act
+        var vm = await _kontroler.ModelDetalja(1);
+
+        // Assert
+        Assert.AreEqual(jeVlasnik, vm.JeVlasnik);
+    }
+
+    // White-box: Loop coverage – 2 prolaza kroz prvu petlju (mapiranje ponuda) i 2 kroz drugu (razlika od prosjeka)
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_DvijePonudeSaCijenom_RacunaRazlikuZaSvaku()
+    {
+        // Arrange
+        _fasada.PostojiOglas(OglasSaKategorijom(Ponuda(5, "m1", cijena: 130), Ponuda(6, "m2", cijena: 80)));
+        _ponude.Setup(p => p.DajProsjekCijenePoKategorijama(It.IsAny<IEnumerable<int>>())).ReturnsAsync(100m);
+
+        // Act
+        var vm = await _kontroler.ModelDetalja(1);
+
+        // Assert
+        CollectionAssert.AreEqual(new decimal?[] { 30m, -20m }, vm.Ponude.Select(p => p.RazlikaOdProsjeka).ToList());
+    }
+
+    // White-box: Loop coverage – m prolaza: 5 kroz prvu petlju, 3 kroz drugu (filtrira ponude bez cijene)
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_VisePonudaDijelomBezCijene_RacunaRazlikuSamoZaPonudeSaCijenom()
+    {
+        // Arrange
+        _fasada.PostojiOglas(OglasSaKategorijom(
+            Ponuda(1, "m1", cijena: 130),
+            Ponuda(2, "m2", cijena: null),
+            Ponuda(3, "m3", cijena: 90),
+            Ponuda(4, "m4", cijena: null),
+            Ponuda(5, "m5", cijena: 100)));
+        _ponude.Setup(p => p.DajProsjekCijenePoKategorijama(It.IsAny<IEnumerable<int>>())).ReturnsAsync(100m);
+
+        // Act
+        var vm = await _kontroler.ModelDetalja(1);
+
+        // Assert
+        CollectionAssert.AreEqual(new decimal?[] { 30m, null, -10m, null, 0m },
+            vm.Ponude.Select(p => p.RazlikaOdProsjeka).ToList());
+    }
+
+    // White-box: Data flow – DU par prosjecnaCijenaKategorije (def u čvoru 11 = null, bez kategorija -> p-use 13->15)
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_OglasBezKategorijaSaPonudomSaCijenom_RazlikaJeNull()
+    {
+        // Arrange
+        var oglas = OglasUsluge(1);
+        oglas.Ponude = new List<PonudaUsluge> { Ponuda(5, "m1", cijena: 130) };
+        _fasada.PostojiOglas(oglas);
+
+        // Act
+        var vm = await _kontroler.ModelDetalja(1);
+
+        // Assert
+        Assert.IsNull(vm.ProsjecnaCijenaPonude);
+        Assert.IsNull(vm.Ponude.Single().RazlikaOdProsjeka);
+        _ponude.Verify(p => p.DajProsjekCijenePoKategorijama(It.IsAny<IEnumerable<int>>()), Times.Never);
+    }
+
+    // White-box: Statement coverage – mapiranje osnovnih podataka oglasa u ViewModel (čvor 16)
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_PostojeciOglas_MapiraPodatkeOglasa()
+    {
+        // Arrange
+        var oglas = OglasSaKategorijom();
+        _fasada.PostojiOglas(oglas);
+
+        // Act
+        var vm = await _kontroler.ModelDetalja(1);
+
+        // Assert
+        Assert.AreEqual(oglas.Naslov, vm.Naslov);
+        Assert.AreEqual(oglas.MinBudzet, vm.MinBudzet);
+        Assert.AreEqual(oglas.MaxBudzet, vm.MaxBudzet);
+        CollectionAssert.AreEqual(new[] { "Soboslikarstvo" }, vm.Kategorije);
+    }
+
+    // White-box: Statement coverage – mapiranje ponude sa izvršiocem u DTO (čvor 5)
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_OglasSaPonudom_MapiraPodatkeIzvrsioca()
+    {
+        // Arrange
+        var izvrsilac = new Majstor { Id = "m1", Ime = "Mujo", Prezime = "Mujić", ProsjecnaOcjena = 4.2m, BrojRecenzija = 6 };
+        _fasada.PostojiOglas(OglasSaKategorijom(Ponuda(5, "m1", izvrsilac: izvrsilac)));
+        _userManager.Setup(m => m.FindByIdAsync("m1")).ReturnsAsync(new Majstor { UserName = "mujo" });
+
+        // Act
+        var ponuda = (await _kontroler.ModelDetalja(1)).Ponude.Single();
+
+        // Assert
+        Assert.AreEqual(5, ponuda.PonudaId);
+        Assert.AreEqual("mujo", ponuda.IzvrsilacUsername);
+        Assert.AreEqual("Mujo Mujić", ponuda.IzvrsilacIme);
+        Assert.AreEqual(4.2m, ponuda.ProsjecnaOcjena);
+        Assert.AreEqual("Mogu sutra", ponuda.Poruka);
+    }
+
+    // White-box: Statement coverage – zamjenske vrijednosti (??) pri mapiranju ponude bez izvršioca (čvor 5)
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_PonudaBezIzvrsioca_KoristiZamjenskeVrijednosti()
+    {
+        // Arrange
+        _fasada.PostojiOglas(OglasSaKategorijom(Ponuda(5, "m1")));
+
+        // Act
+        var ponuda = (await _kontroler.ModelDetalja(1)).Ponude.Single();
+
+        // Assert
+        Assert.AreEqual("m1", ponuda.IzvrsilacUsername);
+        Assert.AreEqual("—", ponuda.IzvrsilacIme);
+    }
+
+    // White-box: Statement coverage – VecApplicirao = true kad je prijavljeni korisnik poslao ponudu (čvor 16)
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_IzvrsilacPoslaoPonudu_OznacavaDaJeVecPoslao()
+    {
+        // Arrange
+        _fasada.PostojiOglas(OglasSaKategorijom(Ponuda(5, "m1")));
+        TestHelpers.PrijaviKorisnika(_kontroler, "m1", "Majstor");
+
+        // Act
+        var vm = await _kontroler.ModelDetalja(1);
+
+        // Assert
+        Assert.IsTrue(vm.VecApplicirao);
     }
 
     // ---------- ObjaviOglas ----------
@@ -373,7 +582,7 @@ public class OglasUslugeControllerTests
     public async Task UrediOglas_Get_TudjiOglas_VracaNaDetaljeSaGreskom()
     {
         // Arrange
-        PostojiOglas(OglasUsluge(1, vlasnikId: DrugiKorisnikId));
+        _fasada.PostojiOglas(OglasUsluge(1, vlasnikId: DrugiKorisnikId));
 
         // Act
         var rezultat = await _kontroler.UrediOglas(1);
@@ -388,7 +597,7 @@ public class OglasUslugeControllerTests
     public async Task UrediOglas_Get_NeaktivanOglas_VracaNaDetaljeSaGreskom()
     {
         // Arrange
-        PostojiOglas(OglasUsluge(1, status: Status.Neaktivan));
+        _fasada.PostojiOglas(OglasUsluge(1, status: Status.Neaktivan));
 
         // Act
         var rezultat = await _kontroler.UrediOglas(1);
@@ -404,7 +613,7 @@ public class OglasUslugeControllerTests
     {
         // Arrange
         var oglas = OglasSaKategorijom();
-        PostojiOglas(oglas);
+        _fasada.PostojiOglas(oglas);
 
         // Act
         var dto = (UrediOglasUslugeDto)((ViewResult)await _kontroler.UrediOglas(1)).Model!;
@@ -442,7 +651,7 @@ public class OglasUslugeControllerTests
     public async Task UrediOglas_Post_TudjiOglas_NeUredjujeOglas()
     {
         // Arrange
-        PostojiOglas(OglasUsluge(1, vlasnikId: DrugiKorisnikId));
+        _fasada.PostojiOglas(OglasUsluge(1, vlasnikId: DrugiKorisnikId));
 
         // Act
         var rezultat = await _kontroler.UrediOglas(1, UrediUslugeDto(1), null);
@@ -457,7 +666,7 @@ public class OglasUslugeControllerTests
     public async Task UrediOglas_Post_NovaSlika_SpremaSlikuIPostavljaUrl()
     {
         // Arrange
-        PostojiOglas(OglasUsluge(1));
+        _fasada.PostojiOglas(OglasUsluge(1));
         var dto = UrediUslugeDto(1);
         _storage.Setup(s => s.SpremiPublic(It.IsAny<Stream>(), "image/png", It.IsAny<CancellationToken>()))
             .ReturnsAsync(NovaSlikaUrl);
@@ -474,7 +683,7 @@ public class OglasUslugeControllerTests
     public async Task UrediOglas_Post_SpremanjeSlikeVratiNull_ZadrzavaStaruSliku()
     {
         // Arrange
-        PostojiOglas(OglasUsluge(1));
+        _fasada.PostojiOglas(OglasUsluge(1));
         var dto = UrediUslugeDto(1);
 
         // Act
@@ -489,7 +698,7 @@ public class OglasUslugeControllerTests
     public async Task UrediOglas_Post_BezSlike_ZadrzavaStaruSliku()
     {
         // Arrange
-        PostojiOglas(OglasUsluge(1));
+        _fasada.PostojiOglas(OglasUsluge(1));
         var dto = UrediUslugeDto(1);
 
         // Act
@@ -504,7 +713,7 @@ public class OglasUslugeControllerTests
     public async Task UrediOglas_Post_NevalidanModel_VracaFormuBezUredjivanja()
     {
         // Arrange
-        PostojiOglas(OglasUsluge(1));
+        _fasada.PostojiOglas(OglasUsluge(1));
         var dto = UrediUslugeDto(1);
         _kontroler.ModelState.AddModelError("Naslov", "Naslov je obavezan.");
 
@@ -521,7 +730,7 @@ public class OglasUslugeControllerTests
     public async Task UrediOglas_Post_IspravanModel_UredjujeIPreusmjeravaNaDetalje()
     {
         // Arrange
-        PostojiOglas(OglasUsluge(1));
+        _fasada.PostojiOglas(OglasUsluge(1));
         var dto = UrediUslugeDto(1);
 
         // Act
@@ -537,7 +746,7 @@ public class OglasUslugeControllerTests
     public async Task UrediOglas_Post_ServisBaciIzuzetak_VracaFormuSaGreskom()
     {
         // Arrange
-        PostojiOglas(OglasUsluge(1));
+        _fasada.PostojiOglas(OglasUsluge(1));
         var dto = UrediUslugeDto(1);
         _fasada.Setup(f => f.UrediOglas(dto)).ThrowsAsync(new Exception("Baza nije dostupna."));
 
@@ -568,7 +777,7 @@ public class OglasUslugeControllerTests
     {
         // Arrange
         var oglas = OglasUsluge(1);
-        PostojiOglas(oglas);
+        _fasada.PostojiOglas(oglas);
 
         // Act
         var rezultat = await _kontroler.ObrisiOglas(1);
@@ -593,7 +802,7 @@ public class OglasUslugeControllerTests
     public async Task PotvrdaBrisanjaOglasa_TudjiOglas_NeBriseOglas()
     {
         // Arrange
-        PostojiOglas(OglasUsluge(1, vlasnikId: DrugiKorisnikId));
+        _fasada.PostojiOglas(OglasUsluge(1, vlasnikId: DrugiKorisnikId));
 
         // Act
         await _kontroler.PotvrdaBrisanjaOglasa(1);
@@ -608,7 +817,7 @@ public class OglasUslugeControllerTests
     public async Task PotvrdaBrisanjaOglasa_VlastitiOglas_DeaktiviraOglas()
     {
         // Arrange
-        PostojiOglas(OglasUsluge(1));
+        _fasada.PostojiOglas(OglasUsluge(1));
 
         // Act
         var rezultat = await _kontroler.PotvrdaBrisanjaOglasa(1);
@@ -623,7 +832,7 @@ public class OglasUslugeControllerTests
     public async Task PotvrdaBrisanjaOglasa_OglasNestaoPriBrisanju_VracaNotFound()
     {
         // Arrange
-        PostojiOglas(OglasUsluge(1));
+        _fasada.PostojiOglas(OglasUsluge(1));
         _fasada.Setup(f => f.ObrisiOglas(1)).ThrowsAsync(new KeyNotFoundException());
 
         // Act

@@ -1,10 +1,7 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Abstractions;
-using Microsoft.AspNetCore.Mvc.Filters;
-using Microsoft.AspNetCore.Routing;
 using PopravkaBa.Web.Attributes;
+using static PopravkaBa.Tests.Nalog.RedirectIfAuthenticatedAttributeTestHelper;
 
 namespace PopravkaBa.Tests.Nalog;
 
@@ -13,13 +10,6 @@ namespace PopravkaBa.Tests.Nalog;
 [TestCategory("Controller")]
 public class RedirectIfAuthenticatedAttributeTests
 {
-    private static ActionExecutingContext Kontekst(ClaimsPrincipal korisnik)
-    {
-        var http = new DefaultHttpContext { User = korisnik };
-        var akcija = new ActionContext(http, new RouteData(), new ActionDescriptor());
-        return new ActionExecutingContext(akcija, new List<IFilterMetadata>(), new Dictionary<string, object?>(), new object());
-    }
-
     [TestMethod]
     [Owner("Aid Mustafić")]
     public void OnActionExecuting_PrijavljenKorisnik_PreusmjeravaNaPocetnu()

@@ -8,6 +8,7 @@ using PopravkaBa.Domain.Enums;
 using PopravkaBa.Domain.Interfaces;
 using PopravkaBa.Domain.Models;
 using PopravkaBa.Infrastructure.BackgroundServices;
+using static PopravkaBa.Tests.Statistika.MjesecnaStatistikaJobTestHelper;
 
 namespace PopravkaBa.Tests.Statistika;
 
@@ -68,54 +69,20 @@ public class MjesecnaStatistikaJobTests
         _provider.Dispose();
     }
 
-    private async Task<LogLevel> PokreniJedanKrug()
-    {
-        await _job.StartAsync(CancellationToken.None);
-        var nivo = await _log.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        await _job.StopAsync(CancellationToken.None);
-        return nivo;
-    }
-
-    // Majstor sa mjestom i kategorijom, sa zadanim brojem završenih poslova i ocjenama u ovom mjesecu
-    private void DodajIzvrsioca(ApplicationDbContext db, IzvrsilacUsluge izvrsilac, int poslova, params int[] ocjene)
-    {
-        izvrsilac.Kategorije = new List<IzvrsilacKategorija> { new() { KategorijaID = 1 } };
-        izvrsilac.Mjesta ??= new List<KorisnikMjesto> { new() { MjestoID = 1 } };
-        db.Add(izvrsilac);
-        for (int i = 0; i < poslova; i++)
-            db.Add(new PonudaUsluge
-            {
-                IzvrsilacID = izvrsilac.Id, StatusPonude = Status.Isporuceno,
-                DatumPocetkaUsluge = _sada, DatumIzvrsavanjaUsluge = _sada
-            });
-        foreach (var ocjena in ocjene)
-            db.Add(new Recenzija { IzvrsilacID = izvrsilac.Id, KlijentID = "k1", Ocjena = ocjena, Komentar = "Dobro", DatumRecenzije = _sada });
-    }
-
-    private static Majstor Majstor(string id, string? ime = null) =>
-        new() { Id = id, UserName = id, Ime = ime ?? $"Majstor {id}", Prezime = "", Adresa = "Adresa" };
-
-    private async Task Sacuvaj(Action<ApplicationDbContext> priprema)
-    {
-        await using var db = new ApplicationDbContext(_opcije);
-        priprema(db);
-        await db.SaveChangesAsync();
-    }
-
     [TestMethod]
     [Timeout(15000)]
     [Owner("Aid Mustafić")]
     public async Task ExecuteAsync_IzvrsilacBezPoslaUMjesecu_NijeNaRangListi()
     {
         // Arrange
-        await Sacuvaj(db =>
+        await Sacuvaj(_opcije, db =>
         {
-            DodajIzvrsioca(db, Majstor("m1"), poslova: 2, 5);
-            DodajIzvrsioca(db, Majstor("m2"), poslova: 0, 5);
+            DodajIzvrsioca(db, _sada, Majstor("m1"), poslova: 2, 5);
+            DodajIzvrsioca(db, _sada, Majstor("m2"), poslova: 0, 5);
         });
 
         // Act
-        await PokreniJedanKrug();
+        await _job.PokreniJedanKrug(_log);
 
         // Assert
         CollectionAssert.AreEqual(new[] { "m1" }, _redovi.Select(r => r.IzvrsilacID).ToList());
@@ -127,16 +94,16 @@ public class MjesecnaStatistikaJobTests
     public async Task ExecuteAsync_ViseIzvrsilaca_RangPoOcjeniPaPosloviPaImenu()
     {
         // Arrange
-        await Sacuvaj(db =>
+        await Sacuvaj(_opcije, db =>
         {
-            DodajIzvrsioca(db, Majstor("m1", "Bakir"), poslova: 1, 4);
-            DodajIzvrsioca(db, Majstor("m2", "Cerin"), poslova: 3, 5);
-            DodajIzvrsioca(db, Majstor("m3", "Amar"), poslova: 3, 5);
-            DodajIzvrsioca(db, Majstor("m4", "Dino"), poslova: 1, 5);
+            DodajIzvrsioca(db, _sada, Majstor("m1", "Bakir"), poslova: 1, 4);
+            DodajIzvrsioca(db, _sada, Majstor("m2", "Cerin"), poslova: 3, 5);
+            DodajIzvrsioca(db, _sada, Majstor("m3", "Amar"), poslova: 3, 5);
+            DodajIzvrsioca(db, _sada, Majstor("m4", "Dino"), poslova: 1, 5);
         });
 
         // Act
-        await PokreniJedanKrug();
+        await _job.PokreniJedanKrug(_log);
 
         // Assert
         CollectionAssert.AreEqual(new[] { "m3", "m2", "m4", "m1" }, _redovi.Select(r => r.IzvrsilacID).ToList());
@@ -149,14 +116,14 @@ public class MjesecnaStatistikaJobTests
     public async Task ExecuteAsync_ViseOd15Izvrsilaca_RangListaImaNajvise15()
     {
         // Arrange
-        await Sacuvaj(db =>
+        await Sacuvaj(_opcije, db =>
         {
             for (int i = 1; i <= 17; i++)
-                DodajIzvrsioca(db, Majstor($"m{i:00}"), poslova: 1, 4);
+                DodajIzvrsioca(db, _sada, Majstor($"m{i:00}"), poslova: 1, 4);
         });
 
         // Act
-        await PokreniJedanKrug();
+        await _job.PokreniJedanKrug(_log);
 
         // Assert
         Assert.AreEqual(15, _redovi.Count);
@@ -168,10 +135,10 @@ public class MjesecnaStatistikaJobTests
     public async Task ExecuteAsync_IzvrsilacNaListi_PopunjavaKategorijuMjestoIOcjenu()
     {
         // Arrange: prosjek 4 i 5 je 4.5, a 4, 4 i 5 je 4.333 pa se zaokružuje na 4.3
-        await Sacuvaj(db => DodajIzvrsioca(db, Majstor("m1"), poslova: 2, 4, 4, 5));
+        await Sacuvaj(_opcije, db => DodajIzvrsioca(db, _sada, Majstor("m1"), poslova: 2, 4, 4, 5));
 
         // Act
-        await PokreniJedanKrug();
+        await _job.PokreniJedanKrug(_log);
 
         // Assert
         var red = _redovi.Single();
@@ -188,14 +155,14 @@ public class MjesecnaStatistikaJobTests
     public async Task ExecuteAsync_FirmaSaUlogom_TipKorisnikaJeFirma()
     {
         // Arrange
-        await Sacuvaj(db =>
+        await Sacuvaj(_opcije, db =>
         {
-            DodajIzvrsioca(db, new Firma { Id = "f1", UserName = "f1", NazivFirme = "Elektro d.o.o.", Adresa = "Adresa" }, poslova: 1, 5);
+            DodajIzvrsioca(db, _sada, new Firma { Id = "f1", UserName = "f1", NazivFirme = "Elektro d.o.o.", Adresa = "Adresa" }, poslova: 1, 5);
             db.Add(new IdentityUserRole<string> { UserId = "f1", RoleId = "r-firma" });
         });
 
         // Act
-        await PokreniJedanKrug();
+        await _job.PokreniJedanKrug(_log);
 
         // Assert
         Assert.AreEqual(KorisnickeUloge.Firma, _redovi.Single().TipKorisnika);
@@ -207,10 +174,10 @@ public class MjesecnaStatistikaJobTests
     public async Task ExecuteAsync_IzvrsilacBezUloge_TipKorisnikaJeMajstor()
     {
         // Arrange
-        await Sacuvaj(db => DodajIzvrsioca(db, Majstor("m1"), poslova: 1, 5));
+        await Sacuvaj(_opcije, db => DodajIzvrsioca(db, _sada, Majstor("m1"), poslova: 1, 5));
 
         // Act
-        await PokreniJedanKrug();
+        await _job.PokreniJedanKrug(_log);
 
         // Assert
         Assert.AreEqual(KorisnickeUloge.Majstor, _redovi.Single().TipKorisnika);
@@ -223,9 +190,9 @@ public class MjesecnaStatistikaJobTests
     {
         // Arrange
         var prosliMjesec = new DateTime(_sada.Year, _sada.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddDays(-1);
-        await Sacuvaj(db =>
+        await Sacuvaj(_opcije, db =>
         {
-            DodajIzvrsioca(db, Majstor("m1"), poslova: 0);
+            DodajIzvrsioca(db, _sada, Majstor("m1"), poslova: 0);
             db.Add(new PonudaUsluge
             {
                 IzvrsilacID = "m1", StatusPonude = Status.Isporuceno,
@@ -234,7 +201,7 @@ public class MjesecnaStatistikaJobTests
         });
 
         // Act
-        await PokreniJedanKrug();
+        await _job.PokreniJedanKrug(_log);
 
         // Assert
         Assert.AreEqual(0, _redovi.Count);
@@ -248,10 +215,10 @@ public class MjesecnaStatistikaJobTests
         // Arrange
         var bezMjesta = Majstor("m1");
         bezMjesta.Mjesta = new List<KorisnikMjesto>();
-        await Sacuvaj(db => DodajIzvrsioca(db, bezMjesta, poslova: 1, 5));
+        await Sacuvaj(_opcije, db => DodajIzvrsioca(db, _sada, bezMjesta, poslova: 1, 5));
 
         // Act
-        var nivo = await PokreniJedanKrug();
+        var nivo = await _job.PokreniJedanKrug(_log);
 
         // Assert
         Assert.AreEqual(LogLevel.Information, nivo);
@@ -269,7 +236,7 @@ public class MjesecnaStatistikaJobTests
             .ThrowsAsync(new InvalidOperationException("Baza nije dostupna"));
 
         // Act
-        var nivo = await PokreniJedanKrug();
+        var nivo = await _job.PokreniJedanKrug(_log);
 
         // Assert
         Assert.AreEqual(LogLevel.Error, nivo);

@@ -29,19 +29,12 @@ public class OglasRadnoMjestoRepositoryTests
     [TestCleanup]
     public async Task OslobodiBazu() => await _baza.DisposeAsync();
 
-    private async Task Ubaci(params object[] entiteti)
-    {
-        _baza.AddRange(entiteti);
-        await _baza.SaveChangesAsync();
-        _baza.ChangeTracker.Clear();
-    }
-
     [TestMethod]
     [Owner("Aid Mustafić")]
     public async Task DajPoIdAsync_OglasSaUvjetomIPrijavom_VracaOglasSaPovezanimPodacima()
     {
         // Arrange
-        await Ubaci(OglasRadnoMjesto(1),
+        await _baza.Ubaci(OglasRadnoMjesto(1),
             new UvjetOglasa { OglasID = 1, TekstUvjeta = "Vozačka B" },
             new PrijavaRadnoMjesto { OglasID = 1, MajstorID = "m1" });
 
@@ -69,7 +62,7 @@ public class OglasRadnoMjestoRepositoryTests
     public async Task DajNedavneAsync_NeaktivanNajnoviji_VracaSamoAktivneOdNajnovijeg()
     {
         // Arrange
-        await Ubaci(OglasRadnoMjesto(1), OglasRadnoMjesto(2), OglasRadnoMjesto(3, status: Status.Neaktivan));
+        await _baza.Ubaci(OglasRadnoMjesto(1), OglasRadnoMjesto(2), OglasRadnoMjesto(3, status: Status.Neaktivan));
 
         // Act
         var oglasi = (await _repo.DajNedavneAsync(5))!.Select(o => o.OglasID).ToList();
@@ -83,7 +76,7 @@ public class OglasRadnoMjestoRepositoryTests
     public async Task DajNedavneAsync_TopJedan_VracaSamoNajnoviji()
     {
         // Arrange
-        await Ubaci(OglasRadnoMjesto(1), OglasRadnoMjesto(2));
+        await _baza.Ubaci(OglasRadnoMjesto(1), OglasRadnoMjesto(2));
 
         // Act
         var oglasi = (await _repo.DajNedavneAsync(1))!.Select(o => o.OglasID).ToList();
@@ -97,7 +90,7 @@ public class OglasRadnoMjestoRepositoryTests
     public async Task PronadjiAsync_SpecifikacijaAktivnih_VracaSamoAktivneIUkupanBroj()
     {
         // Arrange
-        await Ubaci(OglasRadnoMjesto(1), OglasRadnoMjesto(2, status: Status.Neaktivan));
+        await _baza.Ubaci(OglasRadnoMjesto(1), OglasRadnoMjesto(2, status: Status.Neaktivan));
 
         // Act
         var rezultat = await _repo.PronadjiAsync(new AktivanSpecification<OglasRadnoMjesto>(), 1, 10);
@@ -112,7 +105,7 @@ public class OglasRadnoMjestoRepositoryTests
     public async Task PronadjiAsync_SortiranjeRastuce_PrvaStranicaSaNajstarijim()
     {
         // Arrange
-        await Ubaci(OglasRadnoMjesto(1), OglasRadnoMjesto(2), OglasRadnoMjesto(3));
+        await _baza.Ubaci(OglasRadnoMjesto(1), OglasRadnoMjesto(2), OglasRadnoMjesto(3));
         var spec = new SortiranjeSpecification<OglasRadnoMjesto>(
             new AktivanSpecification<OglasRadnoMjesto>(), o => o.DatumObjave);
 
@@ -128,7 +121,7 @@ public class OglasRadnoMjestoRepositoryTests
     public async Task PronadjiAsync_SortiranjeOpadajuce_NajnovijiOglasPrvi()
     {
         // Arrange
-        await Ubaci(OglasRadnoMjesto(1), OglasRadnoMjesto(2));
+        await _baza.Ubaci(OglasRadnoMjesto(1), OglasRadnoMjesto(2));
         var spec = new SortiranjeSpecification<OglasRadnoMjesto>(
             new AktivanSpecification<OglasRadnoMjesto>(), o => o.DatumObjave, descending: true);
 
@@ -144,7 +137,7 @@ public class OglasRadnoMjestoRepositoryTests
     public async Task DajSveAsync_AktivniINeaktivni_VracaSveOglase()
     {
         // Arrange
-        await Ubaci(OglasRadnoMjesto(1), OglasRadnoMjesto(2, status: Status.Neaktivan));
+        await _baza.Ubaci(OglasRadnoMjesto(1), OglasRadnoMjesto(2, status: Status.Neaktivan));
 
         // Act
         var oglasi = await _repo.DajSveAsync();
@@ -172,7 +165,7 @@ public class OglasRadnoMjestoRepositoryTests
     public async Task IzvrsiPretraguTekstaAsync_TekstUOpisu_VracaSamoAktivneOglase()
     {
         // Arrange
-        await Ubaci(OglasRadnoMjesto(1), OglasRadnoMjesto(2, status: Status.Neaktivan));
+        await _baza.Ubaci(OglasRadnoMjesto(1), OglasRadnoMjesto(2, status: Status.Neaktivan));
 
         // Act
         var oglasi = await _repo.IzvrsiPretraguTekstaAsync("električara");
@@ -186,7 +179,7 @@ public class OglasRadnoMjestoRepositoryTests
     public async Task ObrisiAsync_PostojeciOglas_BriseOglas()
     {
         // Arrange
-        await Ubaci(OglasRadnoMjesto(1));
+        await _baza.Ubaci(OglasRadnoMjesto(1));
 
         // Act
         await _repo.ObrisiAsync(1);
@@ -200,7 +193,7 @@ public class OglasRadnoMjestoRepositoryTests
     public async Task ObrisiAsync_NepostojeciOglas_NistaNeBrise()
     {
         // Arrange
-        await Ubaci(OglasRadnoMjesto(1));
+        await _baza.Ubaci(OglasRadnoMjesto(1));
 
         // Act
         await _repo.ObrisiAsync(99);
@@ -214,7 +207,7 @@ public class OglasRadnoMjestoRepositoryTests
     public async Task UrediAsync_IzmijenjenBrojIzvrsilaca_SnimaIzmjenu()
     {
         // Arrange
-        await Ubaci(OglasRadnoMjesto(1));
+        await _baza.Ubaci(OglasRadnoMjesto(1));
         var oglas = OglasRadnoMjesto(1);
         oglas.BrojIzvrsilaca = 5;
 

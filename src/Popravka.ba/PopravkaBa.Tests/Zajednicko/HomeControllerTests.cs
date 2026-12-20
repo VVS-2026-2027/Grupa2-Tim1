@@ -9,6 +9,7 @@ using PopravkaBa.Domain.Models;
 using PopravkaBa.Web.Controllers;
 using PopravkaBa.Web.Models.ViewModels;
 using static PopravkaBa.Tests.Oglasi.OglasiTestHelper;
+using static PopravkaBa.Tests.Zajednicko.HomeControllerTestHelper;
 
 namespace PopravkaBa.Tests.Zajednicko;
 
@@ -40,17 +41,6 @@ public class HomeControllerTests
         _kontroler.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
     }
 
-    private async Task<HomeViewModel> Index() => (HomeViewModel)((ViewResult)await _kontroler.Index()).Model!;
-
-    private static T SaVlasnikom<T>(T oglas, string ime, string prezime) where T : Oglas
-    {
-        oglas.VlasnikOglasa = new Klijent { Ime = ime, Prezime = prezime, Slika = "vlasnik.png" };
-        return oglas;
-    }
-
-    private void IzuzetakUZahtjevu(Exception izuzetak) =>
-        _kontroler.HttpContext.Features.Set<IExceptionHandlerFeature>(new ExceptionHandlerFeature { Error = izuzetak });
-
     // ---------- Index ----------
 
     [TestMethod]
@@ -63,7 +53,7 @@ public class HomeControllerTests
         _oglasiUsluga.Setup(o => o.DajBrojZavrsenihAsync()).ReturnsAsync(42);
 
         // Act
-        var vm = await Index();
+        var vm = await _kontroler.ModelIndexa();
 
         // Assert
         Assert.AreSame(mjesta, vm.Mjesta);
@@ -79,7 +69,7 @@ public class HomeControllerTests
             .ReturnsAsync(new[] { (new Kategorija { ID = 3, Naziv = "Vodoinstalacije" }, 12) });
 
         // Act
-        var kategorija = (await Index()).TopKategorije!.Single();
+        var kategorija = (await _kontroler.ModelIndexa()).TopKategorije!.Single();
 
         // Assert
         Assert.AreEqual(3, kategorija.ID);
@@ -97,7 +87,7 @@ public class HomeControllerTests
         _oglasi.Setup(o => o.DajNedavne(4)).ReturnsAsync(new Oglas[] { oglas });
 
         // Act
-        var stavka = (await Index()).NedavniOglasi!.Single();
+        var stavka = (await _kontroler.ModelIndexa()).NedavniOglasi!.Single();
 
         // Assert
         Assert.AreEqual(5, stavka.ID);
@@ -115,7 +105,7 @@ public class HomeControllerTests
         _oglasi.Setup(o => o.DajNedavne(4)).ReturnsAsync(new Oglas[] { SaVlasnikom(OglasRadnoMjesto(5), "Haso", "Hasić") });
 
         // Act
-        var stavka = (await Index()).NedavniOglasi!.Single();
+        var stavka = (await _kontroler.ModelIndexa()).NedavniOglasi!.Single();
 
         // Assert
         Assert.AreEqual("OglasRadnoMjesto", stavka.TipOglasa);
@@ -131,7 +121,7 @@ public class HomeControllerTests
         _oglasi.Setup(o => o.DajNedavne(4)).ReturnsAsync(new Oglas[] { SaVlasnikom(OglasUsluge(1), ime, prezime) });
 
         // Act
-        var stavka = (await Index()).NedavniOglasi!.Single();
+        var stavka = (await _kontroler.ModelIndexa()).NedavniOglasi!.Single();
 
         // Assert
         Assert.AreEqual(ocekivano, stavka.VlasnikOglasaSkracenoIme);
@@ -145,7 +135,7 @@ public class HomeControllerTests
         _oglasi.Setup(o => o.DajNedavne(4)).ReturnsAsync((IEnumerable<Oglas>?)null);
 
         // Act
-        var vm = await Index();
+        var vm = await _kontroler.ModelIndexa();
 
         // Assert
         Assert.AreEqual(0, vm.NedavniOglasi!.Count());
@@ -170,7 +160,7 @@ public class HomeControllerTests
     {
         // Arrange
         _okruzenje.Setup(o => o.EnvironmentName).Returns(Environments.Development);
-        IzuzetakUZahtjevu(new InvalidOperationException("Nešto je puklo"));
+        _kontroler.IzuzetakUZahtjevu(new InvalidOperationException("Nešto je puklo"));
 
         // Act
         var vm = (ErrorViewModel)((ViewResult)_kontroler.Error()).Model!;
@@ -185,7 +175,7 @@ public class HomeControllerTests
     {
         // Arrange
         _okruzenje.Setup(o => o.EnvironmentName).Returns(Environments.Production);
-        IzuzetakUZahtjevu(new InvalidOperationException("Nešto je puklo"));
+        _kontroler.IzuzetakUZahtjevu(new InvalidOperationException("Nešto je puklo"));
 
         // Act
         var vm = (ErrorViewModel)((ViewResult)_kontroler.Error()).Model!;

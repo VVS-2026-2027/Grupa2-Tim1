@@ -41,9 +41,6 @@ public class OglasMajstoraControllerTests
         TestHelpers.PrijaviKorisnika(_kontroler, VlasnikId, "Majstor");
     }
 
-    private void PostojiOglas(OglasMajstora oglas) =>
-        _fasada.Setup(f => f.DajOglasPoId(oglas.OglasID)).ReturnsAsync(oglas);
-
     // ---------- Index ----------
 
     [TestMethod]
@@ -117,7 +114,7 @@ public class OglasMajstoraControllerTests
             new OglasKategorija { Kategorija = new Kategorija { Naziv = "Vodoinstalacije" } },
             new OglasKategorija { Kategorija = null! }
         };
-        PostojiOglas(oglas);
+        _fasada.PostojiOglas(oglas);
 
         // Act
         var vm = (OglasMajstoraDetaljiViewModel)((ViewResult)await _kontroler.Detalji(1)).Model!;
@@ -134,7 +131,7 @@ public class OglasMajstoraControllerTests
     public async Task Detalji_VlasnikPostoji_PrikazujeKorisnickoImeVlasnika()
     {
         // Arrange
-        PostojiOglas(OglasMajstora(1));
+        _fasada.PostojiOglas(OglasMajstora(1));
         _userManager.Setup(m => m.FindByIdAsync(VlasnikId)).ReturnsAsync(new Majstor { UserName = "haso" });
 
         // Act
@@ -149,7 +146,7 @@ public class OglasMajstoraControllerTests
     public async Task Detalji_VlasnikNePostoji_PrikazujeIdVlasnika()
     {
         // Arrange
-        PostojiOglas(OglasMajstora(1));
+        _fasada.PostojiOglas(OglasMajstora(1));
 
         // Act
         var vm = (OglasMajstoraDetaljiViewModel)((ViewResult)await _kontroler.Detalji(1)).Model!;
@@ -166,7 +163,7 @@ public class OglasMajstoraControllerTests
     public async Task Detalji_KorisnikIUloga_OdredjujeDaLiJeVlasnik(string korisnikId, string uloga, bool jeVlasnik)
     {
         // Arrange
-        PostojiOglas(OglasMajstora(1));
+        _fasada.PostojiOglas(OglasMajstora(1));
         TestHelpers.PrijaviKorisnika(_kontroler, korisnikId, uloga);
 
         // Act
@@ -266,7 +263,7 @@ public class OglasMajstoraControllerTests
     public async Task UrediOglas_Get_TudjiOglas_VracaNaDetaljeSaGreskom()
     {
         // Arrange
-        PostojiOglas(OglasMajstora(1, vlasnikId: DrugiKorisnikId));
+        _fasada.PostojiOglas(OglasMajstora(1, vlasnikId: DrugiKorisnikId));
 
         // Act
         var rezultat = await _kontroler.UrediOglas(1);
@@ -281,7 +278,7 @@ public class OglasMajstoraControllerTests
     public async Task UrediOglas_Get_NeaktivanOglas_VracaNaDetaljeSaGreskom()
     {
         // Arrange
-        PostojiOglas(OglasMajstora(1, status: Status.Neaktivan));
+        _fasada.PostojiOglas(OglasMajstora(1, status: Status.Neaktivan));
 
         // Act
         var rezultat = await _kontroler.UrediOglas(1);
@@ -296,7 +293,7 @@ public class OglasMajstoraControllerTests
     public async Task UrediOglas_Get_AdminINeaktivanTudjiOglas_PrikazujeFormu()
     {
         // Arrange
-        PostojiOglas(OglasMajstora(1, vlasnikId: DrugiKorisnikId, status: Status.Neaktivan));
+        _fasada.PostojiOglas(OglasMajstora(1, vlasnikId: DrugiKorisnikId, status: Status.Neaktivan));
         TestHelpers.PrijaviKorisnika(_kontroler, "admin", "Administrator");
 
         // Act
@@ -313,7 +310,7 @@ public class OglasMajstoraControllerTests
         // Arrange
         var oglas = OglasMajstora(1);
         oglas.Kategorije = new[] { new OglasKategorija { KategorijaID = 4 } };
-        PostojiOglas(oglas);
+        _fasada.PostojiOglas(oglas);
 
         // Act
         var dto = (UrediOglasMajstoraDto)((ViewResult)await _kontroler.UrediOglas(1)).Model!;
@@ -331,7 +328,7 @@ public class OglasMajstoraControllerTests
         // Arrange
         var mjesta = new[] { new Mjesto { MjestoID = 1, Naziv = "Sarajevo" } };
         _mjesta.Setup(m => m.DajSvaMjestaAsync()).ReturnsAsync(mjesta);
-        PostojiOglas(OglasMajstora(1));
+        _fasada.PostojiOglas(OglasMajstora(1));
 
         // Act
         await _kontroler.UrediOglas(1);
@@ -369,7 +366,7 @@ public class OglasMajstoraControllerTests
     public async Task UrediOglas_Post_TudjiOglas_NeUredjujeOglas()
     {
         // Arrange
-        PostojiOglas(OglasMajstora(1, vlasnikId: DrugiKorisnikId));
+        _fasada.PostojiOglas(OglasMajstora(1, vlasnikId: DrugiKorisnikId));
 
         // Act
         var rezultat = await _kontroler.UrediOglas(1, UrediMajstoraDto(1), null);
@@ -384,7 +381,7 @@ public class OglasMajstoraControllerTests
     public async Task UrediOglas_Post_NovaSlika_SpremaSlikuIPostavljaUrl()
     {
         // Arrange
-        PostojiOglas(OglasMajstora(1));
+        _fasada.PostojiOglas(OglasMajstora(1));
         var dto = UrediMajstoraDto(1);
         _storage.Setup(s => s.SpremiPublic(It.IsAny<Stream>(), "image/png", It.IsAny<CancellationToken>()))
             .ReturnsAsync(NovaSlikaUrl);
@@ -401,7 +398,7 @@ public class OglasMajstoraControllerTests
     public async Task UrediOglas_Post_SpremanjeSlikeVratiNull_ZadrzavaStaruSliku()
     {
         // Arrange
-        PostojiOglas(OglasMajstora(1));
+        _fasada.PostojiOglas(OglasMajstora(1));
         var dto = UrediMajstoraDto(1);
 
         // Act
@@ -416,7 +413,7 @@ public class OglasMajstoraControllerTests
     public async Task UrediOglas_Post_BezSlike_ZadrzavaStaruSliku()
     {
         // Arrange
-        PostojiOglas(OglasMajstora(1));
+        _fasada.PostojiOglas(OglasMajstora(1));
         var dto = UrediMajstoraDto(1);
 
         // Act
@@ -431,7 +428,7 @@ public class OglasMajstoraControllerTests
     public async Task UrediOglas_Post_NevalidanModel_VracaFormuBezUredjivanja()
     {
         // Arrange
-        PostojiOglas(OglasMajstora(1));
+        _fasada.PostojiOglas(OglasMajstora(1));
         var dto = UrediMajstoraDto(1);
         _kontroler.ModelState.AddModelError("Naslov", "Naslov je obavezan.");
 
@@ -448,7 +445,7 @@ public class OglasMajstoraControllerTests
     public async Task UrediOglas_Post_IspravanModel_UredjujeIPreusmjeravaNaDetalje()
     {
         // Arrange
-        PostojiOglas(OglasMajstora(1));
+        _fasada.PostojiOglas(OglasMajstora(1));
         var dto = UrediMajstoraDto(1);
 
         // Act
@@ -464,7 +461,7 @@ public class OglasMajstoraControllerTests
     public async Task UrediOglas_Post_ServisBaciIzuzetak_VracaFormuSaGreskom()
     {
         // Arrange
-        PostojiOglas(OglasMajstora(1));
+        _fasada.PostojiOglas(OglasMajstora(1));
         var dto = UrediMajstoraDto(1);
         _fasada.Setup(f => f.UrediOglas(dto)).ThrowsAsync(new KeyNotFoundException());
 
@@ -495,7 +492,7 @@ public class OglasMajstoraControllerTests
     {
         // Arrange
         var oglas = OglasMajstora(1);
-        PostojiOglas(oglas);
+        _fasada.PostojiOglas(oglas);
 
         // Act
         var rezultat = await _kontroler.ObrisiOglas(1);
@@ -520,7 +517,7 @@ public class OglasMajstoraControllerTests
     public async Task PotvrdaBrisanjaOglasa_TudjiOglas_NeBriseOglas()
     {
         // Arrange
-        PostojiOglas(OglasMajstora(1, vlasnikId: DrugiKorisnikId));
+        _fasada.PostojiOglas(OglasMajstora(1, vlasnikId: DrugiKorisnikId));
 
         // Act
         await _kontroler.PotvrdaBrisanjaOglasa(1);
@@ -537,7 +534,7 @@ public class OglasMajstoraControllerTests
     public async Task PotvrdaBrisanjaOglasa_VlasnikIliAdmin_DeaktiviraOglas(string korisnikId, string uloga)
     {
         // Arrange
-        PostojiOglas(OglasMajstora(1));
+        _fasada.PostojiOglas(OglasMajstora(1));
         TestHelpers.PrijaviKorisnika(_kontroler, korisnikId, uloga);
 
         // Act
@@ -553,7 +550,7 @@ public class OglasMajstoraControllerTests
     public async Task PotvrdaBrisanjaOglasa_OglasNestaoPriBrisanju_VracaNotFound()
     {
         // Arrange
-        PostojiOglas(OglasMajstora(1));
+        _fasada.PostojiOglas(OglasMajstora(1));
         _fasada.Setup(f => f.ObrisiOglas(1)).ThrowsAsync(new KeyNotFoundException());
 
         // Act

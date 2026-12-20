@@ -27,25 +27,12 @@ public class OglasMajstoraRepositoryTests
     [TestCleanup]
     public async Task OslobodiBazu() => await _baza.DisposeAsync();
 
-    private async Task Ubaci(params OglasMajstora[] oglasi)
-    {
-        _baza.OglasiMajstora.AddRange(oglasi);
-        await _baza.SaveChangesAsync();
-        _baza.ChangeTracker.Clear();
-    }
-
-    private int? MinCijenaVlasnika()
-    {
-        _baza.ChangeTracker.Clear();
-        return _baza.ApplicationUsers.OfType<IzvrsilacUsluge>().Single(u => u.Id == VlasnikId).MinCijenaUsluge;
-    }
-
     [TestMethod]
     [Owner("Aid Mustafić")]
     public async Task DajSveAsync_DvaOglasa_VracaObaSaMjestom()
     {
         // Arrange
-        await Ubaci(OglasMajstora(1), OglasMajstora(2));
+        await _baza.Ubaci(OglasMajstora(1), OglasMajstora(2));
 
         // Act
         var oglasi = (await _repo.DajSveAsync()).ToList();
@@ -60,7 +47,7 @@ public class OglasMajstoraRepositoryTests
     public async Task DajPoIdAsync_PostojeciOglas_VracaOglasSaVlasnikom()
     {
         // Arrange
-        await Ubaci(OglasMajstora(1));
+        await _baza.Ubaci(OglasMajstora(1));
 
         // Act
         var oglas = await _repo.DajPoIdAsync(1);
@@ -85,7 +72,7 @@ public class OglasMajstoraRepositoryTests
     public async Task DajNedavneAsync_TriOglasaTopDva_VracaDvaNajnovija()
     {
         // Arrange (veći id = kasniji datum objave)
-        await Ubaci(OglasMajstora(1), OglasMajstora(2), OglasMajstora(3));
+        await _baza.Ubaci(OglasMajstora(1), OglasMajstora(2), OglasMajstora(3));
 
         // Act
         var oglasi = (await _repo.DajNedavneAsync(2)).Select(o => o.OglasID).ToList();
@@ -128,7 +115,7 @@ public class OglasMajstoraRepositoryTests
         await _repo.DodajAsync(OglasMajstora(1, minCijena: 45));
 
         // Assert
-        Assert.AreEqual(45, MinCijenaVlasnika());
+        Assert.AreEqual(45, _baza.MinCijenaVlasnika());
     }
 
     [TestMethod]
@@ -142,7 +129,7 @@ public class OglasMajstoraRepositoryTests
         await _repo.DodajAsync(OglasMajstora(2, minCijena: 30));
 
         // Assert
-        Assert.AreEqual(30, MinCijenaVlasnika());
+        Assert.AreEqual(30, _baza.MinCijenaVlasnika());
     }
 
     [TestMethod]
@@ -153,7 +140,7 @@ public class OglasMajstoraRepositoryTests
         await _repo.DodajAsync(OglasMajstora(1, minCijena: 0));
 
         // Assert
-        Assert.IsNull(MinCijenaVlasnika());
+        Assert.IsNull(_baza.MinCijenaVlasnika());
     }
 
     [TestMethod]
@@ -185,7 +172,7 @@ public class OglasMajstoraRepositoryTests
         await _repo.UrediAsync(oglas);
 
         // Assert
-        Assert.AreEqual(60, MinCijenaVlasnika());
+        Assert.AreEqual(60, _baza.MinCijenaVlasnika());
     }
 
     [TestMethod]
@@ -193,7 +180,7 @@ public class OglasMajstoraRepositoryTests
     public async Task UrediAsync_IzmijenjenNaslov_SnimaIzmjenu()
     {
         // Arrange
-        await Ubaci(OglasMajstora(1));
+        await _baza.Ubaci(OglasMajstora(1));
         var oglas = OglasMajstora(1);
         oglas.Naslov = "Novi naslov";
 
@@ -210,7 +197,7 @@ public class OglasMajstoraRepositoryTests
     public async Task ObrisiAsync_PostojeciOglas_BriseOglas()
     {
         // Arrange
-        await Ubaci(OglasMajstora(1));
+        await _baza.Ubaci(OglasMajstora(1));
 
         // Act
         await _repo.ObrisiAsync(1);
@@ -231,7 +218,7 @@ public class OglasMajstoraRepositoryTests
         await _repo.ObrisiAsync(1);
 
         // Assert
-        Assert.IsNull(MinCijenaVlasnika());
+        Assert.IsNull(_baza.MinCijenaVlasnika());
     }
 
     [TestMethod]
@@ -239,7 +226,7 @@ public class OglasMajstoraRepositoryTests
     public async Task ObrisiAsync_NepostojeciOglas_NistaNeBrise()
     {
         // Arrange
-        await Ubaci(OglasMajstora(1));
+        await _baza.Ubaci(OglasMajstora(1));
 
         // Act
         await _repo.ObrisiAsync(99);
@@ -256,7 +243,7 @@ public class OglasMajstoraRepositoryTests
     public async Task IzvrsiPretraguTekstaAsync_TekstUNaslovuIliOpisu_VracaOglaseKojiGaSadrze(string tekst, int ocekivano)
     {
         // Arrange
-        await Ubaci(OglasMajstora(1), OglasMajstora(2));
+        await _baza.Ubaci(OglasMajstora(1), OglasMajstora(2));
 
         // Act
         var oglasi = await _repo.IzvrsiPretraguTekstaAsync(tekst);
@@ -270,7 +257,7 @@ public class OglasMajstoraRepositoryTests
     public async Task DajBrojAktivnihZaKorisnikaAsync_AktivniINeaktivni_BrojiSamoAktivne()
     {
         // Arrange
-        await Ubaci(OglasMajstora(1), OglasMajstora(2), OglasMajstora(3, status: Status.Neaktivan));
+        await _baza.Ubaci(OglasMajstora(1), OglasMajstora(2), OglasMajstora(3, status: Status.Neaktivan));
 
         // Act
         var broj = await _repo.DajBrojAktivnihZaKorisnikaAsync(VlasnikId);
