@@ -504,6 +504,87 @@ public class OglasUslugeControllerTests
         Assert.IsTrue(vm.VecApplicirao);
     }
 
+    // White-box: Branch coverage (IL) – lanac ?. za kategoriju izvršioca (čvor 5): prazna lista, stavka bez kategorije, kategorija sa nazivom
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    [DataRow(false, false, null)]
+    [DataRow(true, false, null)]
+    [DataRow(true, true, "Vodoinstalacije")]
+    public async Task Detalji_KategorijeIzvrsioca_OdredjujuKategorijuUPonudi(bool imaStavku, bool imaKategoriju, string? ocekivanaKategorija)
+    {
+        // Arrange
+        var kategorije = new List<IzvrsilacKategorija>();
+        if (imaStavku)
+            kategorije.Add(new IzvrsilacKategorija { Kategorija = imaKategoriju ? new Kategorija { Naziv = "Vodoinstalacije" } : null! });
+        var izvrsilac = new Majstor { Id = "m1", Kategorije = kategorije };
+        _fasada.PostojiOglas(OglasSaKategorijom(Ponuda(5, "m1", izvrsilac: izvrsilac)));
+
+        // Act
+        var ponuda = (await _kontroler.ModelDetalja(1)).Ponude.Single();
+
+        // Assert
+        Assert.AreEqual(ocekivanaKategorija, ponuda.IzvrsilacKategorija);
+    }
+
+    // White-box: Branch coverage (IL) – ?. grane za mjesto i vlasnika oglasa kad nisu null (čvor 16)
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_OglasSaMjestomIVlasnikom_MapiraPodatkeVlasnika()
+    {
+        // Arrange
+        var oglas = OglasSaKategorijom();
+        oglas.Mjesto = new Mjesto { Naziv = "Sarajevo" };
+        oglas.VlasnikOglasa = new ApplicationUser { Id = VlasnikId, Ime = "Vedad", Prezime = "Vlasnić", Slika = "vlasnik.png" };
+        _fasada.PostojiOglas(oglas);
+        _userManager.Setup(m => m.FindByIdAsync(VlasnikId)).ReturnsAsync(new ApplicationUser { UserName = "vedad" });
+
+        // Act
+        var vm = await _kontroler.ModelDetalja(1);
+
+        // Assert
+        Assert.AreEqual("Sarajevo", vm.Lokacija);
+        Assert.AreEqual("vedad", vm.VlasnikUsername);
+        Assert.AreEqual("Vedad Vlasnić", vm.VlasnikDisplayName);
+        Assert.AreEqual("vlasnik.png", vm.VlasnikSlika);
+    }
+
+    // White-box: Branch coverage (IL) – lambda k.Kategorija?.Naziv ?? "" za kategoriju bez objekta i kategoriju bez naziva (čvor 16)
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_KategorijeOglasaBezNaziva_NePrikazujuSe()
+    {
+        // Arrange
+        var oglas = OglasSaKategorijom();
+        oglas.Kategorije = new[]
+        {
+            new OglasKategorija { KategorijaID = 1, Kategorija = null! },
+            new OglasKategorija { KategorijaID = 2, Kategorija = new Kategorija { Naziv = null! } }
+        };
+        _fasada.PostojiOglas(oglas);
+
+        // Act
+        var vm = await _kontroler.ModelDetalja(1);
+
+        // Assert
+        Assert.AreEqual(0, vm.Kategorije.Count);
+    }
+
+    // White-box: Branch coverage (IL) – oglas.Ponude?. u čvoru 18 kad je Ponude = null (vlasnik, isporučen oglas)
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_IsporucenOglasBezPonuda_NeProvjeravaRecenziju()
+    {
+        // Arrange
+        _fasada.PostojiOglas(OglasUsluge(1, status: Status.Isporuceno));
+
+        // Act
+        var vm = await _kontroler.ModelDetalja(1);
+
+        // Assert
+        Assert.IsFalse(vm.VecOcijenjen);
+        _recenzije.Verify(r => r.MozeOstavitiRecenziju(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
     // ---------- ObjaviOglas ----------
 
     [TestMethod]
