@@ -32,7 +32,7 @@ namespace PopravkaBa.Benchmarks
                 ID = i,
                 OglasUslugeID = 1,
                 IzvrsilacID = $"m{i}",
-                Izvrsilac = new Majstor { Id=$"m{i}", Ime = "Mahmut", Prezime = $"{i}."},
+                Izvrsilac = new Majstor { Id=$"m{i}", Ime = "Mahmut", Prezime = $"{i}.", UserName = $"maki{i}"},
 
                 Cijena = i % 2 == 0 ? 100 + i : null,
                 StatusPonude = i == BrojPonuda ? Status.Isporuceno : Status.Odbijeno,
@@ -81,6 +81,8 @@ namespace PopravkaBa.Benchmarks
 
         [Benchmark(Baseline = true)]
         public Task<IActionResult> Detalji() => _oglasUslugeController.Detalji(1);
-    
+        [Benchmark]
+        public Task<IActionResult> Detalji2() => _oglasUslugeController.Detalji2(1);
+
     }
 }
