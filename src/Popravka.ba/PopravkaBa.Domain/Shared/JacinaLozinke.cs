@@ -8,6 +8,7 @@ namespace PopravkaBa.Domain.Shared
     {
         private const int MinimalnaDuzina = 8;
         private const int DuzinaZaDodatniBod = 12;
+        private const int DuzinaObrasca = 3;
         private const int MinimalniBodoviZaSrednju = 2;
         private const int BodoviZaJaku = 4;
         private const int MinimalnaDuzinaDijelaEmaila = 5;
@@ -179,40 +180,57 @@ namespace PopravkaBa.Domain.Shared
             ArgumentException.ThrowIfNullOrWhiteSpace(lozinka);
             var bezRazmaka = SadrziRazmak(lozinka) ? UkloniRazmake(lozinka) : lozinka;
 
-            if (SadrziDioEmaila(bezRazmaka, email) || JeCestaLozinka(bezRazmaka) || SadrziDatum(bezRazmaka))
+            if (JeOcitoSlaba(bezRazmaka, email))
                 return Jacina.Slaba;
 
-            int cifre = 0, velika = 0, mala = 0, specijalni = 0;
-            var imaSlabObrazac = false;
+            return JacinaPoBodovima[IzracunajBodove(bezRazmaka) - NajmanjiBodovi];
+        }
 
-            for (int i = 0; i < bezRazmaka.Length; i++)
-            {
-                var znak = bezRazmaka[i];
+        private static bool JeOcitoSlaba(string lozinka, string? email) =>
+            SadrziDioEmaila(lozinka, email) || JeCestaLozinka(lozinka) || SadrziDatum(lozinka);
 
-                if (char.IsLower(znak)) mala++;
-                else if (char.IsUpper(znak)) velika++;
-                else if (char.IsDigit(znak)) cifre++;
-                else specijalni++;
-
-                if (i >= 2)
-                {
-                    var prvi = bezRazmaka[i - 2];
-                    var drugi = bezRazmaka[i - 1];
-                    var istiZnakovi = prvi == drugi && drugi == znak;
-                    var rastuciNiz = drugi == prvi + 1 && znak == drugi + 1;
-                    if (istiZnakovi || rastuciNiz) imaSlabObrazac = true;
-                }
-            }
+        private static int IzracunajBodove(string lozinka)
+        {
+            var sastav = AnalizirajZnakove(lozinka);
 
             var bodovi = 0;
-            if (bezRazmaka.Length >= MinimalnaDuzina) bodovi++;
-            if (bezRazmaka.Length >= DuzinaZaDodatniBod) bodovi++;
-            if (cifre > 0) bodovi++;
-            if (velika > 0 && mala > 0) bodovi++;
-            if (specijalni > 0) bodovi++;
-            if (imaSlabObrazac) bodovi--;
+            if (lozinka.Length >= MinimalnaDuzina) bodovi++;
+            if (lozinka.Length >= DuzinaZaDodatniBod) bodovi++;
+            if (sastav.Cifre > 0) bodovi++;
+            if (sastav.Velika > 0 && sastav.Mala > 0) bodovi++;
+            if (sastav.Specijalni > 0) bodovi++;
+            if (sastav.ImaSlabObrazac) bodovi--;
+            return bodovi;
+        }
 
-            return JacinaPoBodovima[bodovi - NajmanjiBodovi];
+        private static SastavLozinke AnalizirajZnakove(string lozinka)
+        {
+            var sastav = new SastavLozinke();
+
+            for (int i = 0; i < lozinka.Length; i++)
+            {
+                var znak = lozinka[i];
+
+                if (char.IsLower(znak)) sastav.Mala++;
+                else if (char.IsUpper(znak)) sastav.Velika++;
+                else if (char.IsDigit(znak)) sastav.Cifre++;
+                else sastav.Specijalni++;
+
+                if (i >= DuzinaObrasca - 1 && JeSlabObrazac(lozinka[i - 2], lozinka[i - 1], znak))
+                    sastav.ImaSlabObrazac = true;
+            }
+
+            return sastav;
+        }
+
+        // Tri ista znaka zaredom (aaa) ili rastući niz (abc, 123)
+        private static bool JeSlabObrazac(char prvi, char drugi, char treci) =>
+            (prvi == drugi && drugi == treci) || (drugi == prvi + 1 && treci == drugi + 1);
+
+        private struct SastavLozinke
+        {
+            public int Cifre, Velika, Mala, Specijalni;
+            public bool ImaSlabObrazac;
         }
 
         private static bool SadrziRazmak(string lozinka)
