@@ -75,6 +75,57 @@ namespace PopravkaBa.Domain.Shared
             return bodovi >= MinimalniBodoviZaSrednju ? Jacina.Srednja : Jacina.Slaba;
         }
 
+        // Code tuning, tehnika 1: lazy evaluacija.
+        // UkloniRazmake (LINQ + novi niz + novi string) poziva se samo kad lozinka zaista ima razmak.
+        public static Jacina Procijeni2(string lozinka, string? email)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(lozinka);
+            var bezRazmaka = SadrziRazmak(lozinka) ? UkloniRazmake(lozinka) : lozinka;
+
+            if (SadrziDioEmaila(bezRazmaka, email) || JeCestaLozinka(bezRazmaka) || SadrziDatum(bezRazmaka))
+                return Jacina.Slaba;
+
+            int cifre = 0, velika = 0, mala = 0, specijalni = 0;
+            var imaSlabObrazac = false;
+
+            for (int i = 0; i < bezRazmaka.Length; i++)
+            {
+                var znak = bezRazmaka[i];
+
+                if (char.IsDigit(znak)) cifre++;
+                else if (char.IsUpper(znak)) velika++;
+                else if (char.IsLower(znak)) mala++;
+                else specijalni++;
+
+                if (i >= 2)
+                {
+                    var prvi = bezRazmaka[i - 2];
+                    var drugi = bezRazmaka[i - 1];
+                    var istiZnakovi = prvi == drugi && drugi == znak;
+                    var rastuciNiz = drugi == prvi + 1 && znak == drugi + 1;
+                    if (istiZnakovi || rastuciNiz) imaSlabObrazac = true;
+                }
+            }
+
+            var bodovi = 0;
+            if (bezRazmaka.Length >= MinimalnaDuzina) bodovi++;
+            if (bezRazmaka.Length >= DuzinaZaDodatniBod) bodovi++;
+            if (cifre > 0) bodovi++;
+            if (velika > 0 && mala > 0) bodovi++;
+            if (specijalni > 0) bodovi++;
+            if (imaSlabObrazac) bodovi--;
+
+            if (bodovi >= BodoviZaJaku) return Jacina.Jaka;
+            return bodovi >= MinimalniBodoviZaSrednju ? Jacina.Srednja : Jacina.Slaba;
+        }
+
+        private static bool SadrziRazmak(string lozinka)
+        {
+            foreach (var znak in lozinka)
+                if (char.IsWhiteSpace(znak)) return true;
+            return false;
+        }
+
         private static string UkloniRazmake(string lozinka) =>
             new(lozinka.Where(znak => !char.IsWhiteSpace(znak)).ToArray());
 
