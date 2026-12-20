@@ -85,6 +85,8 @@ namespace PopravkaBa.Benchmarks
         public Task<IActionResult> Detalji2() => _oglasUslugeController.Detalji2(1);
         [Benchmark]
         public Task<IActionResult> Detalji3() => _oglasUslugeController.Detalji3(1);
+        [Benchmark]
+        public Task<IActionResult> Detalji4() => _oglasUslugeController.Detalji4(1);
 
     }
 }
