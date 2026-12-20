@@ -19,7 +19,7 @@ Originalna metoda je imala CC 6 u Code Metrics alatu jer je bodovanje bilo izdvo
 
 | Metrika | Ručni proračun | Rezultat IDE alata (Code Metrics) | Napomena / Razlika |
 | :--- | :---: | :---: | :--- |
-| **Ciklomatska kompleksnost ($V(G)$)** | `16` | `22` | VS dodatno broji 2 operatora \|\| u ranoj provjeri (linija 41), && u istiZnakovi i rastuciNiz (linije 60–61), \|\| u odluci 14 (linija 62) i && u odluci 23 (linija 70), koje kontrolni graf ne prikazuje kao zasebne odluke: 16 + 6 = 22. |
+| **Ciklomatska kompleksnost (V(G))** | `16` | `22` | VS dodatno broji 2 operatora \|\| u ranoj provjeri (linija 41), && u istiZnakovi i rastuciNiz (linije 60–61), \|\| u odluci 14 (linija 62) i && u odluci 23 (linija 70), koje kontrolni graf ne prikazuje kao zasebne odluke: 16 + 6 = 22. |
 | **Broj linija koda (LOC)** | - | `25` | - |
 | **Indeks održavanja (MI)** | - | `46` | - |
 | **Dubina nasljeđivanja / Coupling** | - | `1 / 2` | - |
@@ -176,7 +176,7 @@ Data flow (all-uses), najvažniji DU parovi:
 
 ### 3.1. Pregled primijenjenih tehnika i rezultata mjerenja
 
-| Faza / Tehnika tuninga | Git Commit Hash | Opis izmjene (1 rečenica) | Vrijeme izvršavanja ($\mu s$) | Alocirana memorija (B) | McCabe ($V(G)$) | Indeks održavanja (MI) |
+| Faza / Tehnika tuninga | Git Commit Hash | Opis izmjene (1 rečenica) | Vrijeme izvršavanja ($\mu s$) | Alocirana memorija (B) | McCabe (V(G)) | Indeks održavanja (MI) |
 | :--- | :---: | :--- | :---: | :---: | :---: | :---: |
 | **0. Baseline (prije tuninga)** | `0078405` | Početno stanje metode | `1,141` | `960` | `22` | `46` |
 | **1. Lazy evaluacija** | `80e4566` | `Procijeni2: UkloniRazmake se poziva samo kad lozinka ima razmak.` | `0,818` | `488` | `23` | `46` |
@@ -204,6 +204,7 @@ Sve četiri verzije prolaze istih 28 white-box testova (112 izvršavanja), što 
 
 ### 3.2. Diskusija (Performanse vs. Kvalitet koda)
 **Git commit hash sa implementiranim promjenama:** `ed7ba75`
+
 **Kratka analiza (maksimalno 4 rečenice):** Najveći efekat dala je lazy evaluacija: Procijeni2 je brža za oko 28 % (1,141 → 0,818 µs) i alocira 49 % manje memorije (960 → 488 B), jer se za lozinku bez razmaka više ne pravi novi niz i string, a cijena je CC veći za 1 zbog novog `?:` i nova pomoćna metoda `SadrziRazmak`. Uređivanje testova po frekvenciji (Procijeni3) i lookup tabela (Procijeni4) nisu donijeli mjerljivo ubrzanje, jer su razlike u odnosu na Procijeni2 unutar varijacije između pokretanja (Procijeni4 od 0,801 do 0,974 µs), a petlja kroz 27 znakova čini mali dio vremena u odnosu na regularne izraze u `SadrziDatum` i LINQ u `JeCestaLozinka`. Lookup tabela je ipak smanjila CC sa 23 na 21 jer je uklonila `if` i `?:` na kraju metode, pa je Procijeni4 po složenosti bolja i od baseline-a (22). MI je u svim verzijama ostao 46, jer se dužina metode i broj operatora gotovo nisu promijenili, pa tuning nije pogoršao održivost koda.
 
 ---
@@ -227,7 +228,7 @@ Sve četiri verzije prolaze istih 28 white-box testova (112 izvršavanja), što 
 
 | Metrika (Code Metrics) | Poslije Code Tuninga (Faza 3) | Poslije Refaktoringa (Faza 4) | Promjena ($\Delta$) |
 | :--- | :---: | :---: | :---: |
-| **Ciklomatska kompleksnost ($V(G)$)** | `21` | `3` | `−18` |
+| **Ciklomatska kompleksnost (V(G))** | `21` | `3` | `−18` |
 | **Broj linija koda (LOC)** | `24` | `4` | `−20` |
 | **Indeks održavanja (MI)** | `46` | `73` | `+27` |
 
