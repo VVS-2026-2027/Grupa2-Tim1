@@ -63,6 +63,15 @@ internal static class OglasControllerTestHelper
     internal static async Task<OglasRadnoMjestoDetaljiViewModel> ModelDetalja(this OglasRadnoMjestoController kontroler, int id) =>
         (OglasRadnoMjestoDetaljiViewModel)((ViewResult)await kontroler.Detalji(id)).Model!;
 
-    internal static async Task<OglasUslugeDetaljiViewModel> ModelDetalja(this OglasUslugeController kontroler, int id) =>
-        (OglasUslugeDetaljiViewModel)((ViewResult)await kontroler.Detalji(id)).Model!;
+    // Poziva verziju akcije Detalji: 1 = original, 2-4 = verzije nakon code tuninga
+    internal static Task<IActionResult> PozoviDetalji(this OglasUslugeController kontroler, int verzija, int id) => verzija switch
+    {
+        1 => kontroler.Detalji(id),
+        2 => kontroler.Detalji2(id),
+        3 => kontroler.Detalji3(id),
+        _ => kontroler.Detalji4(id)
+    };
+
+    internal static async Task<OglasUslugeDetaljiViewModel> ModelDetalja(this OglasUslugeController kontroler, int verzija, int id) =>
+        (OglasUslugeDetaljiViewModel)((ViewResult)await kontroler.PozoviDetalji(verzija, id)).Model!;
 }
