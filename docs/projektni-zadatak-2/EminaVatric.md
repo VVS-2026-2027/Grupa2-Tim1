@@ -210,7 +210,7 @@ Sve četiri verzije prolaze istih 28 white-box testova (112 izvršavanja), što 
 
 ## 4. Refaktoring
 
-**Finalni Git commit hash (nakon refaktoringa):** `[hash]`
+**Finalni Git commit hash (nakon refaktoringa):** `70c3b59`
 
 ### 4.1. Pregled refaktoring koraka po checklisti
 
@@ -227,13 +227,22 @@ Sve četiri verzije prolaze istih 28 white-box testova (112 izvršavanja), što 
 
 | Metrika (Code Metrics) | Poslije Code Tuninga (Faza 3) | Poslije Refaktoringa (Faza 4) | Promjena ($\Delta$) |
 | :--- | :---: | :---: | :---: |
-| **Ciklomatska kompleksnost ($V(G)$)** | `[broj]` | `[broj]` | `[Δ]` |
-| **Broj linija koda (LOC)** | `[broj]` | `[broj]` | `[Δ]` |
-| **Indeks održavanja (MI)** | `[broj]` | `[broj]` | `[Δ]` |
+| **Ciklomatska kompleksnost ($V(G)$)** | `21` | `3` | `−18` |
+| **Broj linija koda (LOC)** | `24` | `4` | `−20` |
+| **Indeks održavanja (MI)** | `46` | `73` | `+27` |
 
-Pomoćne metode nakon refaktoringa: `AnalizirajZnakove` CC `[broj]`, `IzracunajBodove` CC `[broj]`, `JeSlabObrazac` CC `[broj]`, `JeOcitoSlaba` CC `[broj]`.
+Vrijednosti se odnose na metodu `Procijeni4` (LOC = Lines of Executable Code). Složenost je izdvajanjem preraspoređena na nove pomoćne metode:
+
+| Pomoćna metoda | CC | MI | LOC |
+| :--- | :---: | :---: | :---: |
+| `JeOcitoSlaba` | 3 | 89 | 1 |
+| `IzracunajBodove` | 8 | 62 | 9 |
+| `AnalizirajZnakove` | 7 | 62 | 8 |
+| `JeSlabObrazac` | 4 | 87 | 1 |
+
+Zbir CC svih pet metoda je 3 + 3 + 8 + 7 + 4 = 25, odnosno 4 više nego prije refaktoringa (21), jer svaka nova metoda u formuli dobija svoju početnu jedinicu. Sve verzije i dalje prolaze istih 28 white-box testova (1455 testova ukupno, 0 palih).
 
 ![Code Metrics refaktoring](dodatak-izvjestaju/Emina_Vatric/code-metrics-refaktoring.png)
 
 ### 4.3. Zaključak o refaktoringu
-**Kratka analiza (maksimalno 3 rečenice):** `[Napisati po svojim brojevima.]`
+**Kratka analiza (maksimalno 3 rečenice):** Refaktoring je smanjio CC metode `Procijeni4` sa 21 na 3 i broj izvršnih linija sa 24 na 4, a MI je porastao sa 46 na 73, jer metoda sada samo poziva dobro imenovane pomoćne metode (`JeOcitoSlaba`, `IzracunajBodove`), a lookup tabela i lazy evaluacija iz tuninga su zadržane. Logika nije nestala nego je raspoređena: ukupni CC je 25 umjesto 21, ali nijedna metoda nema CC veći od 8, pa je svaka ispod preporučene granice 10 i lakša za čitanje, testiranje i izmjenu. Ponašanje je ostalo isto, što potvrđuju svi white-box testovi nad verzijom 4.
