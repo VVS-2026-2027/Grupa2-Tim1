@@ -1,0 +1,53 @@
+1. pokretanje 
+Passed Procijeni_SveVerzije_Mjerenje [3 s]
+  Standard Output Messages:
+ Procijeni: 1.195 µs po pozivu (medijan od 5 serija), 960 B po pozivu
+ Procijeni2: 0.818 µs po pozivu (medijan od 5 serija), 488 B po pozivu
+ Procijeni3: 0.895 µs po pozivu (medijan od 5 serija), 488 B po pozivu
+ Procijeni4: 0.801 µs po pozivu (medijan od 5 serija), 488 B po pozivu
+
+
+
+Test Run Successful.
+Total tests: 1
+     Passed: 1
+ Total time: 6.8882 Seconds
+  PopravkaBa.Tests test net8.0 succeeded (7.3s)
+
+Test summary: total: 1, failed: 0, succeeded: 1, skipped: 0, duration: 7.3s
+
+2. pokretanje
+ Passed Procijeni_SveVerzije_Mjerenje [2 s]
+  Standard Output Messages:
+ Procijeni: 1.141 µs po pozivu (medijan od 5 serija), 960 B po pozivu
+ Procijeni2: 0.818 µs po pozivu (medijan od 5 serija), 488 B po pozivu
+ Procijeni3: 0.878 µs po pozivu (medijan od 5 serija), 488 B po pozivu
+ Procijeni4: 0.974 µs po pozivu (medijan od 5 serija), 488 B po pozivu
+
+
+
+Test Run Successful.
+Total tests: 1
+     Passed: 1
+ Total time: 3.7619 Seconds
+  PopravkaBa.Tests test net8.0 succeeded (4.1s)
+
+Test summary: total: 1, failed: 0, succeeded: 1, skipped: 0, duration: 4.1s
+
+3. pokretanje
+ Passed Procijeni_SveVerzije_Mjerenje [2 s]
+  Standard Output Messages:
+ Procijeni: 1.071 µs po pozivu (medijan od 5 serija), 960 B po pozivu
+ Procijeni2: 0.789 µs po pozivu (medijan od 5 serija), 488 B po pozivu
+ Procijeni3: 0.883 µs po pozivu (medijan od 5 serija), 488 B po pozivu
+ Procijeni4: 0.886 µs po pozivu (medijan od 5 serija), 488 B po pozivu
+
+
+
+Test Run Successful.
+Total tests: 1
+     Passed: 1
+ Total time: 3.6874 Seconds
+  PopravkaBa.Tests test net8.0 succeeded (4.0s)
+
+Test summary: total: 1, failed: 0, succeeded: 1, skipped: 0, duration: 4.0s

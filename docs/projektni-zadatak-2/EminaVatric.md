@@ -1,37 +1,37 @@
 # Izvještaj – Projektni zadatak II (Verifikacija i validacija softvera)
- 
+
 * **Ime i prezime studenta:** Emina Vatrić
 * **Broj indeksa:** 19936
 * **Tim / Grupa:** Grupa 2, Tim 1
 * **Analizirana metoda:** `JacinaLozinke.Procijeni()`
- 
+
 ---
- 
+
 ## 0. Proširenje metode
- 
+
 Originalna metoda je imala CC 6 u Code Metrics alatu jer je bodovanje bilo izdvojeno u `IzracunajBodove`, a jedina petlja je bila skrivena u `Any(...)`. Bodovanje je premješteno u `Procijeni` kao jedna `for` petlja kroz znakove koja broji cifre, velika slova, mala slova i specijalne znakove. Dodana su pravila: dodatni bod za dužinu ≥ 12 i kazna od jednog boda za tri ista znaka zaredom (`aaa`) ili rastući niz (`abc`, `123`), koja se provjerava u istoj petlji. Bod za veliko slovo sada traži i veliko i malo slovo, pa se brojač malih slova stvarno koristi. Testovi iz Taska 2 čiji su ulazi sadržavali niz `abcdefg` dobili bi kaznu, pa im je ulaz zamijenjen nizom bez obrasca (npr. `Planina1!`), a očekivani rezultat je ostao isti. Iz istog razloga je ažuriran i test kontrolera `ProcijeniJacinuLozinke_JakaLozinka_VracaJsonSaJacinom` u `AccountControllerTests`.
- 
+
 ## 1. McCabe metrika i kontrolni graf
- 
+
 **Početni Git commit hash (baseline):** `0078405`
- 
+
 ### 1.1. Poređenje ručnog proračuna i IDE alata
- 
+
 | Metrika | Ručni proračun | Rezultat IDE alata (Code Metrics) | Napomena / Razlika |
 | :--- | :---: | :---: | :--- |
 | **Ciklomatska kompleksnost ($V(G)$)** | `16` | `22` | VS dodatno broji 2 operatora \|\| u ranoj provjeri (linija 41), && u istiZnakovi i rastuciNiz (linije 60–61), \|\| u odluci 14 (linija 62) i && u odluci 23 (linija 70), koje kontrolni graf ne prikazuje kao zasebne odluke: 16 + 6 = 22. |
-| **Broj linija koda (LOC)** | - | `41` | - |
+| **Broj linija koda (LOC)** | - | `25` | - |
 | **Indeks održavanja (MI)** | - | `46` | - |
 | **Dubina nasljeđivanja / Coupling** | - | `1 / 2` | - |
- 
+
 Ručno: N = 34 čvora (uključujući Kraj), E = 48 ivica, V(G) = 48 − 34 + 2 = 16. Provjera: 15 odluka (čvorovi 2, 5, 6, 8, 10, 13, 14, 17, 19, 21, 23, 25, 27, 29, 31) + 1 = 16.
- 
+
 ### 1.2. Kontrolni graf i IDE Code Metrics
 * **Rukom nacrtan kontrolni graf (CFG):**
  ![CFG](dodatak-izvjestaju/Emina_Vatric/cfg.png)
- 
+
 **Legenda čvorova:**
- 
+
 | Čvor | Kod u metodi `Procijeni` |
 | :---: | :--- |
 | 1 | `ThrowIfNullOrWhiteSpace(lozinka); var bezRazmaka = UkloniRazmake(lozinka);` |
@@ -68,11 +68,11 @@ Ručno: N = 34 čvora (uključujući Kraj), E = 48 ivica, V(G) = 48 − 34 + 2 =
 | 32 | `return Jacina.Srednja` |
 | 33 | `return Jacina.Slaba` |
 | KRAJ | izlaz iz metode |
- 
+
 * **Screenshot IDE Code Metrics alata:**
   ![Code Metrics](dodatak-izvjestaju/Emina_Vatric/code-metrics-baseline.png)
 * **Raspisane putanje u kontrolnom grafu** (`[...]×n` znači n prolaza kroz petlju tom granom):
- 
+
 | Putanja | Ulaz | Čvorovi |
 | :--- | :--- | :--- |
 | P1 | `Password` | 1→2→3→K |
@@ -91,21 +91,21 @@ Ručno: N = 34 čvora (uključujući Kraj), E = 48 ivica, V(G) = 48 − 34 + 2 =
 | P14 | `759318642097` | 1→2→4→[5→6→7→13→16]×2→[5→6→7→13→14→16]×10→5→17→18→19→20→21→22→23→25→27→29→31→32→K |
 | P15 | `Ab` | 1→2→4→[5→6→8→9→13→16]→[5→6→8→10→11→13→16]→5→17→19→21→23→24→25→27→29→31→33→K |
 | P16 | `Planina1!` | 1→2→4→ … 9 prolaza (sve 4 grane brojanja, 14 = F) … →5→17→18→19→21→22→23→24→25→26→27→29→30→K |
- 
+
 K označava završni čvor KRAJ.
 Putanja sa 0 prolaza kroz petlju (4→5→17) nije izvodljiva: `ThrowIfNullOrWhiteSpace` garantuje da nakon uklanjanja razmaka ostaje barem jedan znak.
- 
+
 ### 1.3. Diskusija kvaliteta koda
 **Kratka analiza (maksimalno 3 rečenice):** V(G) = 16 (Code Metrics pokazuje 22 jer broji i operatore && i ||) znači da je za bazni skup potrebno 16 testova, pa je metoda teža za testiranje od preporučene granice 10. MI je 46, što je još u zelenoj zoni, ali je znatno niži od originalnih 67 jer je metoda duža i ima više operatora. Složenost dolazi uglavnom iz niza nezavisnih if provjera bodovanja i grananja unutar petlje kroz znakove.
- 
+
 ---
- 
+
 ## 2. White-box testiranje
- 
+
 **Git commit hash sa implementiranim testovima:** `0ba195e`
- 
+
 ### 2.1. Primijenjene tehnike i pokrivenost (Code Coverage)
- 
+
 | Tehnika testiranja | Primjenjiva? (Da/Ne) | Obrazloženje (ako nije primjenjiva) | Naziv unit test metoda u kodu |
 | :--- | :---: | :--- | :---: |
 | **Statement coverage** | Da | / | `TC01, TC11, TC16, TC18` |
@@ -115,9 +115,9 @@ Putanja sa 0 prolaza kroz petlju (4→5→17) nije izvodljiva: `ThrowIfNullOrWhi
 | **Loop coverage** | Da | 0 prolaza nije moguće (prazna lozinka baca izuzetak), a petlja nema fiksan maksimum, pa se n−1, n, n+1 ne testiraju | `TC04 (1), TC08 (2), TC18 (m = 9)` |
 | **Data flow coverage** | Da | All-uses za `cifre`, `imaSlabObrazac` i `bodovi` | `TC04, TC05, TC08, TC11, TC15, TC16, TC28` |
 | **Path coverage** | Da (bazni skup) | Puna pokrivenost nije moguća zbog neograničenog broja puteva kroz petlju; testiran je bazni skup od V(G) = 16 puteva | `TC01, TC04–TC18` |
- 
+
 ### 2.2. Dizajnirani testni slučajevi (Pregled)
- 
+
 | ID testa | Naziv unit test metode u kodu | Ulazni parametri | Očekivani izlaz / ponašanje | Koju granu / putanju pokriva (čvorovi sa CFG-a) |
 | :--- | :--- | :--- | :--- | :--- |
 | **TC-01** | `TC01_CestaLozinka_RanoVracaSlaba` | `"Password"` | `Slaba` | P1 |
@@ -148,9 +148,9 @@ Putanja sa 0 prolaza kroz petlju (4→5→17) nije izvodljiva: `ThrowIfNullOrWhi
 | **TC-26** | `TC26_SamoVelikaSlovaICifra_NemaBodaZaSlova` | `"KV7"` | `Slaba` | 23 = F (mala > 0 = F) |
 | **TC-27** | `TC27_SamoMalaSlovaICifra_NemaBodaZaSlova` | `"kv7"` | `Slaba` | 23 = F (velika > 0 = F) |
 | **TC-28** | `TC28_KaznaSpustaJakuNaSrednju` | `"Planin1!aaa"` | `Srednja` | DU par bodovi (28, 29) |
- 
+
 Data flow (all-uses), najvažniji DU parovi:
- 
+
 | Varijabla | DU par (def, use) | Test |
 | :--- | :--- | :--- |
 | `cifre` | (4, 21→23) | TC05 |
@@ -162,39 +162,58 @@ Data flow (all-uses), najvažniji DU parovi:
 | `bodovi` | (17, 18) | TC15 |
 | `bodovi` | (18, 20) | TC16 |
 | `bodovi` | (28, 29) kazna mijenja ishod | TC28 |
- 
+
 ### 2.3. Dokaz izvršavanja i pokrivenosti
 ![Testovi](dodatak-izvjestaju/Emina_Vatric/testovi-passed.png)
 ![Pokrivenost](dodatak-izvjestaju/Emina_Vatric/pokrivenost.png)
 ![Pokrivenost koda metode](dodatak-izvjestaju/Emina_Vatric/pokrivenost-kod.png)
- 
+
 ---
- 
+
 ## 3. Code Tuning (Optimizacija performansi)
- 
+
 **Alat korišten za mjerenje:** `Stopwatch i GC.GetTotalAllocatedBytes, 5 serija po 100.000 poziva, medijan, Release; lozinka od 27 znakova`
- 
+
 ### 3.1. Pregled primijenjenih tehnika i rezultata mjerenja
- 
+
 | Faza / Tehnika tuninga | Git Commit Hash | Opis izmjene (1 rečenica) | Vrijeme izvršavanja ($\mu s$) | Alocirana memorija (B) | McCabe ($V(G)$) | Indeks održavanja (MI) |
 | :--- | :---: | :--- | :---: | :---: | :---: | :---: |
-| **0. Baseline (prije tuninga)** | `0078405` | Početno stanje metode | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
-| **1. Lazy evaluacija** | `[hash]` | `Procijeni2: UkloniRazmake se poziva samo kad lozinka ima razmak.` | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
-| **2. Uređivanje testova po frekvenciji** | `[hash]` | `Procijeni3: mala slova se provjeravaju prva, cifre poslije slova.` | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
-| **3. Lookup tabela** | `[hash]` | `Procijeni4: jačina se čita iz niza po broju bodova umjesto if i ?: provjera.` | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
- 
+| **0. Baseline (prije tuninga)** | `0078405` | Početno stanje metode | `1,141` | `960` | `22` | `46` |
+| **1. Lazy evaluacija** | `80e4566` | `Procijeni2: UkloniRazmake se poziva samo kad lozinka ima razmak.` | `0,818` | `488` | `23` | `46` |
+| **2. Uređivanje testova po frekvenciji** | `4950e82` | `Procijeni3: mala slova se provjeravaju prva, cifre poslije slova.` | `0,883` | `488` | `23` | `46` |
+| **3. Lookup tabela** | `ed7ba75` | `Procijeni4: jačina se čita iz niza po broju bodova umjesto if i ?: provjera.` | `0,886` | `488` | `21` | `46` |
+
+Vrijeme je medijan tri pokretanja mjernog testa (svako pokretanje je medijan od 5 serija po 100.000 poziva). Rezultati po pokretanjima:
+
+| Verzija | 1. pokretanje (µs) | 2. pokretanje (µs) | 3. pokretanje (µs) | Medijan (µs) | Memorija (B) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `Procijeni` | 1,195 | 1,141 | 1,071 | **1,141** | 960 |
+| `Procijeni2` | 0,818 | 0,818 | 0,789 | **0,818** | 488 |
+| `Procijeni3` | 0,895 | 0,878 | 0,883 | **0,883** | 488 |
+| `Procijeni4` | 0,801 | 0,974 | 0,886 | **0,886** | 488 |
+
+Puni ispis mjerenja: [mjerenje.txt](dodatak-izvjestaju/Emina_Vatric/mjerenje.txt)
+
+McCabe i MI su očitani iz Code Metrics alata (Visual Studio) za svaku verziju. Nova pomoćna metoda `SadrziRazmak` iz Procijeni2 ima CC 3 i MI 84.
+
+![Code Metrics tuning](dodatak-izvjestaju/Emina_Vatric/code-metrics-tuning.png)
+
+Sve četiri verzije prolaze istih 28 white-box testova (112 izvršavanja), što pokazuje da tuning nije promijenio ponašanje metode:
+
+![Testovi nad svim verzijama](dodatak-izvjestaju/Emina_Vatric/testovi-verzije.png)
+
 ### 3.2. Diskusija (Performanse vs. Kvalitet koda)
-**Git commit hash sa implementiranim promjenama:** `[hash commita Procijeni4]`
-**Kratka analiza (maksimalno 4 rečenice):** `[Napisati po svojim brojevima.]`
- 
+**Git commit hash sa implementiranim promjenama:** `ed7ba75`
+**Kratka analiza (maksimalno 4 rečenice):** Najveći efekat dala je lazy evaluacija: Procijeni2 je brža za oko 28 % (1,141 → 0,818 µs) i alocira 49 % manje memorije (960 → 488 B), jer se za lozinku bez razmaka više ne pravi novi niz i string, a cijena je CC veći za 1 zbog novog `?:` i nova pomoćna metoda `SadrziRazmak`. Uređivanje testova po frekvenciji (Procijeni3) i lookup tabela (Procijeni4) nisu donijeli mjerljivo ubrzanje, jer su razlike u odnosu na Procijeni2 unutar varijacije između pokretanja (Procijeni4 od 0,801 do 0,974 µs), a petlja kroz 27 znakova čini mali dio vremena u odnosu na regularne izraze u `SadrziDatum` i LINQ u `JeCestaLozinka`. Lookup tabela je ipak smanjila CC sa 23 na 21 jer je uklonila `if` i `?:` na kraju metode, pa je Procijeni4 po složenosti bolja i od baseline-a (22). MI je u svim verzijama ostao 46, jer se dužina metode i broj operatora gotovo nisu promijenili, pa tuning nije pogoršao održivost koda.
+
 ---
- 
+
 ## 4. Refaktoring
- 
+
 **Finalni Git commit hash (nakon refaktoringa):** `[hash]`
- 
+
 ### 4.1. Pregled refaktoring koraka po checklisti
- 
+
 | Redni br. | Naziv refaktoring tehnike | Stavka iz checkliste (Predavanje 8-1) | Kratki opis promjene u kodu |
 | :---: | :--- | :--- | :--- |
 | **1.** | Extract Method | Stavka 21 – Extract a routine | Petlja kroz znakove izdvojena u `AnalizirajZnakove` |
@@ -203,19 +222,18 @@ Data flow (all-uses), najvažniji DU parovi:
 | **4.** | Boolean funkcija | Stavka 15 – Move a complex boolean expression into a well-named boolean function | Rana provjera (email \|\| česta \|\| datum) premještena u `JeOcitoSlaba` |
 | **5.** | Imenovana konstanta | Stavka 1 – Replace a magic number with a named constant | `i >= 2` zamijenjeno sa `i >= DuzinaObrasca - 1` |
 | **6.** | Podaci u strukturu | Stavka 8 – Convert a data primitive to a class | Četiri brojača i zastavica grupisani u `SastavLozinke` |
- 
+
 ### 4.2. Poređenje metrika (Poslije tuninga vs. Poslije refaktoringa)
- 
+
 | Metrika (Code Metrics) | Poslije Code Tuninga (Faza 3) | Poslije Refaktoringa (Faza 4) | Promjena ($\Delta$) |
 | :--- | :---: | :---: | :---: |
 | **Ciklomatska kompleksnost ($V(G)$)** | `[broj]` | `[broj]` | `[Δ]` |
 | **Broj linija koda (LOC)** | `[broj]` | `[broj]` | `[Δ]` |
 | **Indeks održavanja (MI)** | `[broj]` | `[broj]` | `[Δ]` |
- 
+
 Pomoćne metode nakon refaktoringa: `AnalizirajZnakove` CC `[broj]`, `IzracunajBodove` CC `[broj]`, `JeSlabObrazac` CC `[broj]`, `JeOcitoSlaba` CC `[broj]`.
- 
+
 ![Code Metrics refaktoring](dodatak-izvjestaju/Emina_Vatric/code-metrics-refaktoring.png)
- 
+
 ### 4.3. Zaključak o refaktoringu
 **Kratka analiza (maksimalno 3 rečenice):** `[Napisati po svojim brojevima.]`
- 
