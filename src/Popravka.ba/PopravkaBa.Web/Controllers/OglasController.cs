@@ -891,8 +891,9 @@ namespace PopravkaBa.Web.Controllers
                 VlasnikSlika = oglas.VlasnikOglasa?.Slika,
                 Ponude = ponudeDto,
                 ProsjecnaCijenaPonude = prosjecnaCijenaKategorije,
-                JeVlasnik = jeVlasnikOglasa || User.IsInRole("Administrator"),
-                MozeApplicirati = !jeVlasnikOglasa && (User.IsInRole("Majstor") || User.IsInRole("Firma")),
+                JeVlasnik = jeVlasnikOglasa || User.IsInRole(nameof(KorisnickeUloge.Administrator)),
+                MozeApplicirati = !jeVlasnikOglasa
+                                  && (User.IsInRole(nameof(KorisnickeUloge.Majstor)) || User.IsInRole(nameof(KorisnickeUloge.Firma))),
                 VecApplicirao = vecApplicirao
             };
         }
