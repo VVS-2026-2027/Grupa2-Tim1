@@ -49,35 +49,67 @@ namespace PopravkaBa.Application.Services.Implementation
             var prijava = await _prijavaRepo.DajPoIdAsync(prijavaId)
                 ?? throw new KeyNotFoundException($"Prijava {prijavaId} nije pronađena.");
 
+            // Prijava koja je već prihvaćena ili odbijena ne može se ponovo prihvatiti
+            if (prijava.StatusPrijave != Status.NaCekanju)
+                throw new InvalidOperationException("Prijava je već obrađena.");
+
             var oglas = await _oglasRepo.DajPoIdAsync(prijava.OglasID)
                 ?? throw new KeyNotFoundException($"Oglas {prijava.OglasID} nije pronađen.");
+
+            if (oglas.StatusOglasa != Status.Aktivan)
+                throw new InvalidOperationException("Oglas više nije aktivan.");
+
+            if (oglas.BrojIzvrsilaca <= 0)
+                throw new InvalidOperationException("Oglas nema ispravan broj izvršilaca.");
 
             // Prihvati ovu prijavu
             prijava.StatusPrijave = Status.Prihvaceno;
             await _prijavaRepo.UrediAsync(prijava);
 
-            // Dohvati sve prijave na oglasu
-            var allePrijave = await _prijavaRepo.DajSvePrijaveOglasaAsync(prijava.OglasID);
-            var prihvacenePrijave = allePrijave.Count(p => p.StatusPrijave == Status.Prihvaceno);
+            // Dohvati sve prijave na oglasu i prebroj ih po statusu
+            var svePrijave = await _prijavaRepo.DajSvePrijaveOglasaAsync(prijava.OglasID);
 
-            // Ako je broj prihvaćenih prijava jednak potrebnom broju izvrsilaca
-            if (prihvacenePrijave >= oglas.BrojIzvrsilaca)
+            int prihvacene = 0;
+            int brojNaCekanju = 0;
+            foreach (var p in svePrijave)
             {
-                // Odbij sve ostale prijave koje su još na čekanju
-                var naCekanju = allePrijave.Where(p => p.ID != prijavaId && p.StatusPrijave == Status.NaCekanju);
-                foreach (var p in naCekanju)
+                if (p.StatusPrijave == Status.Prihvaceno)
+                    prihvacene++;
+                else if (p.StatusPrijave == Status.NaCekanju)
+                    brojNaCekanju++;
+            }
+
+            // Preostala mjesta ne mogu biti negativna
+            int preostalaMjesta = oglas.BrojIzvrsilaca - prihvacene;
+            if (preostalaMjesta < 0)
+                preostalaMjesta = 0;
+
+            // Ako na čekanju ima više prijava nego slobodnih mjesta, odbij višak (najkasnije prijave)
+            int visak = brojNaCekanju - preostalaMjesta;
+            if (visak > 0)
+            {
+                var zaOdbijanje = svePrijave
+                    .Where(p => p.StatusPrijave == Status.NaCekanju)
+                    .OrderByDescending(p => p.VrijemePrijave)
+                    .Take(visak)
+                    .ToList();
+
+                foreach (var p in zaOdbijanje)
                 {
                     p.StatusPrijave = Status.Odbijeno;
                     await _prijavaRepo.UrediAsync(p);
                 }
-
-                // Označi oglas kao neaktivan (popunjen)
-                oglas.StatusOglasa = Status.Neaktivan;
-                await _oglasRepo.UrediAsync(oglas);
-                return true; // Listing is now full
             }
 
-            return false; // Listing still has available spots
+            // Nema slobodnih mjesta: oglas je popunjen i postaje neaktivan
+            if (preostalaMjesta == 0)
+            {
+                oglas.StatusOglasa = Status.Neaktivan;
+                await _oglasRepo.UrediAsync(oglas);
+                return true;
+            }
+
+            return false;
         }
 
         public async Task OdbijPrijavu(int prijavaId)
