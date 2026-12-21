@@ -152,27 +152,44 @@ Za potpun branch coverage, bilo je potrebno dodati još 4 TC-a, koji testiraju ?
 
 ## 4. Refaktoring
 
-**Finalni Git commit hash (nakon refaktoringa):** `[unijeti hash]`
+**Finalni Git commit hash (nakon refaktoringa):** `23df8a8`
 
 ### 4.1. Pregled refaktoring koraka po checklisti
 
-| Redni br. | Naziv refaktoring tehnike     | Stavka iz checkliste (Predavanje 8-1) | Kratki opis promjene u kodu                      |
-| :-------: | :---------------------------- | :------------------------------------ | :----------------------------------------------- |
-|  **1.**   | `[npr. Extract Method]`       | `[npr. Stavka 4 - Preduga metoda]`    | `[Izdvojen blok za validaciju u zasebnu metodu]` |
-|  **2.**   | `[npr. Replace Magic Number]` | `[npr. Stavka 12 - Magični brojevi]`  | `[Uvedene konstante za koeficijente]`            |
-|  **3.**   | `[...]`                       | `[...]`                               | `[...]`                                          |
+| Redni br. | Naziv refaktoring tehnike | Stavka iz checkliste (Predavanje 8-1)                                              | Kratki opis promjene u kodu                                                                                                                                               |
+| :-------: | :------------------------ | :--------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|  **1.**   | `Extract Method`          | `Stavka 21 - Extract a routine`                                                    | `Incijalilzacija DTO objekta ponude se izdvaja u pomoćnu metodu. Tako, sve logika mapiranja atributa se izbacuje iz ove metode, koja čuva samo potrebnu poslovnu logiku.` |
+|  **2.**   | `Extract Method`          | `Stavka 21 – Extract a routine`                                                    | `Lazy evaluacija username-a sadrži 4 operatora, što je teško za čitati i diže CC. Izdvaja se u posebnu metodu`                                                            |
+|  **3.**   | `Extract Method`          | `Stavka 21 – Extract a routine`                                                    | `Računanje prosječne cijene za kategoriju samo po sebi dodaje 3 grane u CFG. Izdvaja se u posebnu metodu.`                                                                |
+|    4.     | `Extract Method`          | `Stavka 21 - Extract a routine`                                                    | `Inicijalizacija i  logika atribuisanja ViewModela se izdvaja i održava u  pomoćnoj metodi`                                                                               |
+|    5.     | `Boolean funkcija`        | `Stavka 15 – Move a complex boolean expression into a well-named boolean function` | `Dva kompleksna uslova se izdvajaju u pomoćne metode`                                                                                                                     |
+|    6.     | `Posredna varijabla`      | `Stavka 5 – Introduce an intermediate variable`                                    | `Jedan izraz koji određuje da li je korisnik vlasnik oglasa se koristi na više mjesta, izdvaja se u posebnu varijablu`                                                    |
+|    7.     | `Imenovana konstanta`     | `Stavka 1 – Replace a magic number with a named constant`                          | `Korisnićke uloge koriste već definisan enum iz projekta`                                                                                                                 |
 
 ### 4.2. Poređenje metrika (Poslije tuninga vs. Poslije refaktoringa)
 
 | Metrika (Code Metrics)                | Poslije Code Tuninga (Faza 3) | Poslije Refaktoringa (Faza 4) | Promjena ($\Delta$) |
 | :------------------------------------ | :---------------------------: | :---------------------------: | :-----------------: |
-| **Ciklomatska kompleksnost ($V(G)$)** |           `[broj]`            |           `[broj]`            |     `[npr. -4]`     |
-| **Broj linija koda (LOC)**            |           `[broj]`            |           `[broj]`            |    `[npr. -12]`     |
-| **Indeks održavanja (MI)**            |           `[broj]`            |           `[broj]`            |    `[npr. +15]`     |
+| **Ciklomatska kompleksnost ($V(G)$)** |             `45`              |              `8`              |        `-37`        |
+| **Broj linija koda (LOC)**            |             `23`              |             `18`              |        `-5`         |
+| **Indeks održavanja (MI)**            |             `40`              |             `52`              |        `+12`        |
+
+Vrijednosti se odnose na metodu `Detalji4` (LOC = Lines of Executable Code). Složenost je izdvajanjem raspoređena na pomoćne metode:
+
+| Pomoćna metoda             | CC  | MI  | LOC |
+| :------------------------- | :-: | :-: | :-: |
+| `MapirajPonudu`            | 14  | 78  |  1  |
+| `KreirajViewModel`         | 14  | 64  |  4  |
+| `DajUsernameIzvrsioca`     |  5  | 87  |  1  |
+| `DajProsjekCijene`         |  4  | 75  |  3  |
+| `TrebaProvjeritiRecenziju` |  4  | 87  |  1  |
+| `JeIzvrsenaPonuda`         |  2  | 89  |  1  |
+
+Zbir CC svih sedam metoda je 51, odnosno 6 više nego prije refactoringa (45), jer svaka od šest novih metoda u formuli dobija svoju početnu jedinicu.
 
 **Screenshot finalnog stanja Code Metrics alata:**
-`(slika)`
+![Code Metrics refaktoring](./dodatak-izvjestaju/Aid_Mustafic/code_metrics_after_refactor.png)
 
 ### 4.3. Zaključak o refaktoringu
 
-**Kratka analiza (maksimalno 3 rečenice):** `[Kako je refaktoring utjecao na čitljivost i metrike?]`
+**Kratka analiza (maksimalno 3 rečenice):** `Refactoring je smanjio CC metode Detalji4 sa 45 na 8 i broj izvršnih linija sa 23 na 18, a MI je porastao sa 40 na 52, jer metoda sada samo usmjerava tok i poziva dobro imenovane pomoćne metode, dok su lazy evaluacija, jedna petlja i redoslijed uslova iz tuninga zadržani. Logika je raspoređena i bolje održava Single Responsibility: ukupni CC je 51 umjesto 45, ali je svaka metoda zasebno čitljiva i testabilna.`
