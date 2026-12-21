@@ -826,12 +826,7 @@ namespace PopravkaBa.Web.Controllers
 
             var trenutniKorisnikId = _userManager.GetUserId(User);
             var vlasnik = await _userManager.FindByIdAsync(oglas.VlasnikOglasaID);
-
-            // Prosječna cijena po kategoriji oglasa (platforma-wide)
-            var kategorijeIds = oglas.Kategorije?.Select(k => k.KategorijaID).ToList() ?? new();
-            decimal? prosjecnaCijenaKategorije = kategorijeIds.Any()
-                ? await _ponudaUslugeService.DajProsjekCijenePoKategorijama(kategorijeIds)
-                : null;
+            var prosjecnaCijenaKategorije = await DajProsjekCijene(oglas);
 
             // Mapiranje ponuda u DTO
             var ponudeDto = new List<PonudaDto>();
@@ -883,6 +878,15 @@ namespace PopravkaBa.Web.Controllers
                 vm.VecOcijenjen = !await _recenzijaService.MozeOstavitiRecenziju(trenutniKorisnikId, izvrsenaPonuda.IzvrsilacID);
             }
             return View(vm);
+        }
+
+        // Prosječna cijena po kategoriji oglasa (platforma-wide); null ako oglas nema kategorija
+        private async Task<decimal?> DajProsjekCijene(OglasUsluge oglas)
+        {
+            var kategorijeIds = oglas.Kategorije?.Select(k => k.KategorijaID).ToList() ?? new();
+            return kategorijeIds.Any()
+                ? await _ponudaUslugeService.DajProsjekCijenePoKategorijama(kategorijeIds)
+                : null;
         }
 
         // Lazy evaluacija: korisnik se traži preko UserManager-a samo ako izvršilac nije učitan sa username-om
