@@ -862,9 +862,8 @@ namespace PopravkaBa.Web.Controllers
             p.StatusPonude == Status.Isporuceno || p.StatusPonude == Status.Prihvaceno;
 
         // Recenzija se provjerava samo kad vlasnik gleda isporučen oglas koji ima izvršenu ponudu
-        // (najrjeđe tačan uslov ide prvi, kao u code tuningu)
         private static bool TrebaProvjeritiRecenziju(OglasUsluge oglas, OglasUslugeDetaljiViewModel vm,
-            [NotNullWhen(true)] string? trenutniKorisnikId, [NotNullWhen(true)] PonudaUsluge? izvrsenaPonuda) =>
+           string? trenutniKorisnikId, PonudaUsluge? izvrsenaPonuda) =>
             oglas.StatusOglasa == Status.Isporuceno && vm.JeVlasnik && trenutniKorisnikId != null && izvrsenaPonuda != null;
 
         // ViewModel stranice detalja: podaci oglasa i vlasnika, ponude i prava prijavljenog korisnika
@@ -898,7 +897,7 @@ namespace PopravkaBa.Web.Controllers
             };
         }
 
-        // Prosječna cijena po kategoriji oglasa (platforma-wide); null ako oglas nema kategorija
+        // Prosječna cijena po kategoriji oglasa, null ako oglas nema kategorija
         private async Task<decimal?> DajProsjekCijene(OglasUsluge oglas)
         {
             var kategorijeIds = oglas.Kategorije?.Select(k => k.KategorijaID).ToList() ?? new();

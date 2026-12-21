@@ -7,7 +7,6 @@ using PopravkaBa.Domain.Models;
 namespace PopravkaBa.Benchmarks
 {
     // Fake zavisnosti za benchmark: vraćaju fiksne vrijednosti i ne pamte pozive.
-    // Moq pamti svaki poziv (Invocations), pa bi memorija rasla sa svakim pokretanjem i iskrivila mjerenje.
 
     internal sealed class FakeOglasUslugeFacade : IOglasUslugeFacade
     {

@@ -53,7 +53,6 @@ namespace PopravkaBa.Benchmarks
                     Kategorija = new Kategorija { ID = k, Naziv = $"Kategorija {k}" }
                 }).ToList()
             };
-            // Fake zavisnosti (Fakes.cs) umjesto Moq-a: ne pamte pozive, pa memorija ne raste tokom mjerenja
             _oglasUslugeController = new OglasUslugeController(new FakeOglasUslugeFacade(oglas), Mock.Of<IMjestoService>(),
                 new FakeUserManager(Mock.Of<IUserStore<ApplicationUser>>(), VlasnikID), new FakePonudaUslugeService(120m),
                 new FakeRecenzijaService(), NullLogger<OglasUslugeController>.Instance, Mock.Of<IFileStorage>());
