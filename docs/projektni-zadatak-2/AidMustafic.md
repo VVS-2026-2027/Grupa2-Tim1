@@ -132,21 +132,21 @@ Za potpun branch coverage, bilo je potrebno dodati još 4 TC-a, koji testiraju ?
 
 ## 3. Code Tuning (Optimizacija performansi)
 
-**Alat korišten za mjerenje:** `[npr. BenchmarkDotNet / Stopwatch (navesti broj iteracija)]`
+**Alat korišten za mjerenje:** `BenchmarkDotNet, 131 072 poziva po ~15 iteracija, oglas sa 100 ponuda`
 
 ### 3.1. Pregled primijenjenih tehnika i rezultata mjerenja
 
-| Faza / Tehnika tuninga          | Git Commit Hash | Opis izmjene (1 rečenica) | Vrijeme izvršavanja ($\mu s$ / $ms$) | Alocirana memorija (B / KB) | McCabe ($V(G)$) | Indeks održavanja (MI) |
-| :------------------------------ | :-------------: | :------------------------ | :----------------------------------: | :-------------------------: | :-------------: | :--------------------: |
-| **0. Baseline (prije tuninga)** |    `5d4c2a6`    | Početno stanje metode     |             `[vrijeme]`              |        `[memorija]`         |    `[broj]`     |        `[broj]`        |
-| **1. [Naziv tehnike 1]**        |    `[hash]`     | `[šta je urađeno]`        |             `[vrijeme]`              |        `[memorija]`         |    `[broj]`     |        `[broj]`        |
-| **2. [Naziv tehnike 2]**        |    `[hash]`     | `[šta je urađeno]`        |             `[vrijeme]`              |        `[memorija]`         |    `[broj]`     |        `[broj]`        |
-| **3. [Naziv tehnike 3]**        |    `[hash]`     | `[šta je urađeno]`        |             `[vrijeme]`              |        `[memorija]`         |    `[broj]`     |        `[broj]`        |
+| Faza / Tehnika tuninga                        | Git Commit Hash | Opis izmjene (1 rečenica)                                                                 | Vrijeme izvršavanja ($\mu s$ ) | Alocirana memorija (KB) | McCabe ($V(G)$) | Indeks održavanja (MI) |
+| :-------------------------------------------- | :-------------: | :---------------------------------------------------------------------------------------- | :----------------------------: | :---------------------: | :-------------: | :--------------------: |
+| **0. Baseline (prije tuninga)**               |    `5d4c2a6`    | Početno stanje metode                                                                     |         30.21 $\mu s$          |       `77.15 KB`        |      `43`       |          `39`          |
+| **1. Lazy evaluacija**                        |    `512a744`    | `UserName atribut Izvrsioca se pretražuje samo kada nije već u memoriji`                  |          6.71 $\mu s$          |       `24.02 KB`        |      `45`       |          `39`          |
+| **2. Jamming**                                |    `7690098`    | `Druga foreach petlja i evaluacija par atributa ViewModela ubačeno u prvu foreach petlju` |          5.18 $\mu s$          |       `23.79 KB`        |      `45`       |          `40`          |
+| **3. Prekid provjere čim je rezultat poznat** |    `dccd194`    | `Iskorištena kratkospojna evaluacija, postavljanjem jeftinijeg uslova prije skupljeg`     |         5.086 $\mu s$          |       `23.71 KB`        |      `45`       |          `40`          |
 
 ### 3.2. Diskusija (Performanse vs. Kvalitet koda)
 
-**Git commit hash sa implementiranim promjenama:** `[unijeti hash]`
-**Kratka analiza (maksimalno 4 rečenice):** `[Prokomentarisati utjecaj tuninga na brzinu/memoriju i objasniti zašto je došlo do promjene McCabe metrike i Indeksa održavanja.]`
+**Git commit hash sa implementiranim promjenama:** `b02554b`
+**Kratka analiza (maksimalno 4 rečenice):** `Najveći dobitak donosi lazy evaluacija, koja metodu ubrzava 4,5 puta i smanjuje alociranu memoriju 3,2 puta. Jamming i prekid provjere daju blaže optimizacije, koje bi bile osjetnije tek kod oglasa sa mnogo više ponuda, ukoliko aplikacija uopće bude imala potrebu za prikazom takve stranice. Lazy evaluacija je dodala ?. i ?? operatore koji podižu CC sa 43 na 45, kod jamminga su se novi uslovi u petlji i brisanje druge petlje sa LINQ pozivima međusobno poništili, a prekid provjere je samo preraspodijelio postojeće uslove. Na kraju, uz praktično istu CC (45 naspram 43) i MI (40 naspram 39), dobijamo metodu koja je oko 6 puta brža i troši oko 3 puta manje memorije.`
 
 ---
 
