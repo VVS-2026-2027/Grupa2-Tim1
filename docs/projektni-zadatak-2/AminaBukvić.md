@@ -99,7 +99,7 @@ P13 nije izvodljiva: kada je `visak > 0`, na čekanju postoji barem jedna prijav
 
 ## 2. White-box testiranje
 
-**Git commit hash sa implementiranim testovima:** `[unijeti hash]`
+**Git commit hash sa implementiranim testovima:** `777f977`
 
 Testovi su u `PopravkaBa.Tests/PrijaveOglasRadnoMjesto/PrijavaOglasServiceTests.cs`, u sekciji `PrihvatiPonudu (white-box)`. Iznad svakog testa u komentaru su navedene tehnika i slučaj koji pokriva. Pet testova iz prethodnog zadatka (TC-01, TC-03, TC-13, TC-14, TC-15) zadržano je i dopunjeno komentarima.
 
@@ -167,21 +167,43 @@ Svih 1356 testova prolazi, a `PrihvatiPonudu` ima 100% pokrivenost linija i gran
 
 ## 3. Code Tuning (Optimizacija performansi)
 
- **Alat korišten za mjerenje:** `[npr. BenchmarkDotNet / Stopwatch (navesti broj iteracija)]`
-
+**Alat korišten za mjerenje:** `Stopwatch i GC.GetTotalAllocatedBytes, 5 serija po 100.000 poziva, medijan, Release; oglas sa 100 prijava (metoda odbija 20)`
 
 ### 3.1. Pregled primijenjenih tehnika i rezultata mjerenja
 
-| Faza / Tehnika tuninga | Git Commit Hash | Opis izmjene (1 rečenica) | Vrijeme izvršavanja ($\mu s$ / $ms$) | Alocirana memorija (B / KB) | McCabe ($V(G)$) | Indeks održavanja (MI) |
+| Faza / Tehnika tuninga | Git Commit Hash | Opis izmjene (1 rečenica) | Vrijeme izvršavanja ($\mu s$) | Alocirana memorija (B) | McCabe ($V(G)$) | Indeks održavanja (MI) |
 | :--- | :---: | :--- | :---: | :---: | :---: | :---: |
-| **0. Baseline (prije tuninga)** | `[hash]` | Početno stanje metode | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
-| **1. [Naziv tehnike 1]** | `[hash]` | `[šta je urađeno]` | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
-| **2. [Naziv tehnike 2]** | `[hash]` | `[šta je urađeno]` | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
-| **3. [Naziv tehnike 3]** | `[hash]` | `[šta je urađeno]` | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
+| **0. Baseline (prije tuninga)** | `b25c047` | Početno stanje metode | `1,976` | `3344` | `13` | `46` |
+| **1. Jamming (spajanje petlji)** | `634499d` | `PrihvatiPonudu2: prijave na čekanju se skupljaju u petlji brojanja, pa nestaje drugi prolaz (Where) kroz sve prijave.` | `1,830` | `4456` | `13` | `46` |
+| **2. Uređivanje testova po frekvenciji** | `8fee5e2` | `PrihvatiPonudu3: status NaCekanju, najčešći na otvorenom oglasu, provjerava se prije statusa Prihvaceno.` | `1,856` | `4456` | `13` | `46` |
+| **3. Eliminacija zajedničkih podizraza** | `938ddbd` | `PrihvatiPonudu4: p.StatusPrijave se u petlji čita jednom i čuva u lokalnoj varijabli.` | `1,887` | `4456` | `13` | `46` |
+
+Vrijeme je medijan četiri pokretanja mjernog testa sa zatvorenim ostalim programima (svako pokretanje je medijan od 5 serija po 100.000 poziva). Dva ranija pokretanja, sa otvorenim Visual Studijem i browserom, odbačena su jer su se rezultati razlikovali i do 30 %.
+
+| Verzija | A (µs) | B (µs) | C (µs) | D (µs) | Medijan (µs) | Memorija (B) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `PrihvatiPonudu` | 1,960 | 2,042 | 1,745 | 1,992 | **1,976** | 3344 |
+| `PrihvatiPonudu2` | 1,670 | 1,933 | 1,727 | 1,950 | **1,830** | 4456 |
+| `PrihvatiPonudu3` | 1,695 | 2,011 | 1,701 | 2,087 | **1,856** | 4456 |
+| `PrihvatiPonudu4` | 1,772 | 2,001 | 1,559 | 2,099 | **1,887** | 4456 |
+
+Puni ispis mjerenja: [mjerenje.txt](./dodatak-izvjestaju/Amina_Bukvic/mjerenje.txt)
+
+Mjerni test je `PrijavaOglasServicePerformanceTests.PrihvatiPonudu_SveVerzije_Mjerenje` (commit `7327ecd`). Repozitoriji su zamijenjeni ručnim lažnim klasama umjesto Moq-a, da se mjeri kod metode, a ne mock biblioteka. Metoda mijenja statuse prijava, pa se prije svakog poziva vraća početno stanje; taj trošak je isti za sve verzije.
+
+McCabe i MI su očitani iz Code Metrics alata za svaku verziju:
+
+![Code Metrics tuning](./dodatak-izvjestaju/Amina_Bukvic/code-metrics-tuning.png)
+
+Sve četiri verzije prolaze istih 19 white-box test slučajeva (76 izvršavanja), što pokazuje da tuning nije promijenio ponašanje metode:
+
+![Testovi nad svim verzijama](./dodatak-izvjestaju/Amina_Bukvic/testovi-verzije.png)
 
 ### 3.2. Diskusija (Performanse vs. Kvalitet koda)
- **Git commit hash sa implementiranim promjenama:** `[unijeti hash]`
- **Kratka analiza (maksimalno 4 rečenice):** `[Prokomentarisati utjecaj tuninga na brzinu/memoriju i objasniti zašto je došlo do promjene McCabe metrike i Indeksa održavanja.]`
+
+**Git commit hash sa implementiranim promjenama:** `938ddbd`
+
+**Kratka analiza (maksimalno 4 rečenice):** Jamming je jedina tehnika sa mjerljivim efektom: PrihvatiPonudu2 je brža za oko 7 % (1,976 → 1,830 µs) jer se 100 prijava prolazi jednom umjesto dva puta, ali alocira 33 % više memorije (3344 → 4456 B), jer nova lista `naCekanju` raste dok se puni, a `OrderByDescending` je zatim još jednom kopira. Uređivanje testova po frekvenciji i eliminacija zajedničkih podizraza nisu donijeli mjerljivo ubrzanje, jer su razlike od 1–3 % manje od variranja između pokretanja (npr. PrihvatiPonudu4 od 1,559 do 2,099 µs), a JIT kompajler čitanje svojstva u petlji vjerovatno već sam optimizuje. McCabe je u svim verzijama ostao 13, jer nijedna tehnika nije dodala ni uklonila odluku (petlje, `if` i `else if` su samo premještani ili spojeni). MI je ostao 46, jer se broj izvršnih linija promijenio najviše za jednu (28 → 27 → 27 → 28), pa tuning nije pogoršao održivost koda.
 
 ---
 

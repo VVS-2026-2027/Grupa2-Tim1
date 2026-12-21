@@ -1,0 +1,45 @@
+Mjerni test: PrijavaOglasServicePerformanceTests.PrihvatiPonudu_SveVerzije_Mjerenje
+Komanda: dotnet test -c Release --filter "TestCategory=Performance" --logger "console;verbosity=detailed"
+Način: Stopwatch i GC.GetTotalAllocatedBytes, 1.000 poziva zagrijavanja, 5 serija po 100.000 poziva, medijan serije
+Scenarij: oglas sa 80 mjesta i 100 prijava (odabrana, 9 ranije prihvaćenih, 90 na čekanju); metoda odbija 20 najkasnijih
+Repozitoriji: ručne lažne klase (bez Moq-a); prije svakog poziva vraća se početno stanje statusa (isti trošak za sve verzije)
+
+Pokretanja A–D (zatvoreni ostali programi):
+
+A. pokretanje
+ PrihvatiPonudu: 1.960 µs po pozivu (medijan od 5 serija), 3344 B po pozivu
+ PrihvatiPonudu2: 1.670 µs po pozivu (medijan od 5 serija), 4456 B po pozivu
+ PrihvatiPonudu3: 1.695 µs po pozivu (medijan od 5 serija), 4456 B po pozivu
+ PrihvatiPonudu4: 1.772 µs po pozivu (medijan od 5 serija), 4456 B po pozivu
+
+B. pokretanje
+ PrihvatiPonudu: 2.042 µs po pozivu (medijan od 5 serija), 3344 B po pozivu
+ PrihvatiPonudu2: 1.933 µs po pozivu (medijan od 5 serija), 4456 B po pozivu
+ PrihvatiPonudu3: 2.011 µs po pozivu (medijan od 5 serija), 4456 B po pozivu
+ PrihvatiPonudu4: 2.001 µs po pozivu (medijan od 5 serija), 4456 B po pozivu
+
+C. pokretanje
+ PrihvatiPonudu: 1.745 µs po pozivu (medijan od 5 serija), 3344 B po pozivu
+ PrihvatiPonudu2: 1.727 µs po pozivu (medijan od 5 serija), 4456 B po pozivu
+ PrihvatiPonudu3: 1.701 µs po pozivu (medijan od 5 serija), 4456 B po pozivu
+ PrihvatiPonudu4: 1.559 µs po pozivu (medijan od 5 serija), 4456 B po pozivu
+
+D. pokretanje
+ PrihvatiPonudu: 1.992 µs po pozivu (medijan od 5 serija), 3344 B po pozivu
+ PrihvatiPonudu2: 1.950 µs po pozivu (medijan od 5 serija), 4456 B po pozivu
+ PrihvatiPonudu3: 2.087 µs po pozivu (medijan od 5 serija), 4456 B po pozivu
+ PrihvatiPonudu4: 2.099 µs po pozivu (medijan od 5 serija), 4456 B po pozivu
+
+Odbačena pokretanja (otvoreni Visual Studio, browser i drugi programi; variranje do 30 %):
+
+1. pokretanje
+ PrihvatiPonudu: 2.676 µs po pozivu (medijan od 5 serija), 3344 B po pozivu
+ PrihvatiPonudu2: 2.364 µs po pozivu (medijan od 5 serija), 4456 B po pozivu
+ PrihvatiPonudu3: 2.545 µs po pozivu (medijan od 5 serija), 4456 B po pozivu
+ PrihvatiPonudu4: 2.466 µs po pozivu (medijan od 5 serija), 4456 B po pozivu
+
+2. pokretanje
+ PrihvatiPonudu: 2.864 µs po pozivu (medijan od 5 serija), 3344 B po pozivu
+ PrihvatiPonudu2: 3.077 µs po pozivu (medijan od 5 serija), 4456 B po pozivu
+ PrihvatiPonudu3: 2.231 µs po pozivu (medijan od 5 serija), 4456 B po pozivu
+ PrihvatiPonudu4: 1.874 µs po pozivu (medijan od 5 serija), 4456 B po pozivu
