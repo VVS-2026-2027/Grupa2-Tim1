@@ -1,8 +1,8 @@
 # Izvještaj – Projektni zadatak II (Verifikacija i validacija softvera)
 
 * **Ime i prezime studenta:** Amina Bukvić
-* **Broj indeksa:** [20049]
-* **Tim / Grupa:** Grupa 2 – Tim 1
+* **Broj indeksa:** 20049
+* **Tim / Grupa:** Grupa2-Tim1
 * **Analizirana metoda:** `PrijavaOglasService.PrihvatiPonudu()`
 
 
@@ -20,28 +20,80 @@ Originalna metoda imala je ciklomatsku kompleksnost 6 (Code Metrics), samo jedan
 
 Ponašanje za postojeće slučajeve je zadržano (popunjen oglas i dalje odbija sve prijave na čekanju i postaje neaktivan), pa postojeći testovi iz prethodnog zadatka prolaze bez izmjene.
 
-## 1. McCabe metrika i kontrolni graf 
+## 1. McCabe metrika i kontrolni graf
 
-**Početni Git commit hash (baseline):** `[unijeti hash, npr. a1b2c3d]`
+**Početni Git commit hash (baseline):** `b25c047`
 
 ### 1.1. Poređenje ručnog proračuna i IDE alata
 
 | Metrika | Ručni proračun | Rezultat IDE alata (Code Metrics) | Napomena / Razlika |
 | :--- | :---: | :---: | :--- |
-| **Ciklomatska kompleksnost ($V(G)$)** | `[broj]` | `[broj]` | `[npr. Identično / Razlika zbog...]` |
-| **Broj linija koda (LOC)** | - | `[broj]` | - |
-| **Indeks održavanja (MI)** | - | `[broj]` | - |
-| **Dubina nasljeđivanja / Coupling** | - | `[broj]` | - |
+| **Ciklomatska kompleksnost ($V(G)$)** | 13 | 13 | Identično: Code Metrics broji iste odluke kao graf (8 `if`/`else if`, 2 `foreach` i 2 operatora `??` koji bacaju izuzetak), a lambde u `Where` i `OrderByDescending` nemaju grananja, pa ne dodaju složenost. |
+| **Broj linija koda (LOC)** | - | 28 | Lines of Executable Code (Lines of Source Code: 67) |
+| **Indeks održavanja (MI)** | - | 46 | - |
+| **Dubina nasljeđivanja / Coupling** | - | 1 / 16 | Dubina nasljeđivanja se odnosi na klasu `PrijavaOglasService` |
+
+Ručno: N = 26 čvorova (uključujući Kraj), E = 37 ivica, V(G) = 37 − 26 + 2 = 13. Provjera: 12 odluka (čvorovi 1, 3, 5, 7, 9, 12, 13, 15, 17, 19, 21, 23) + 1 = 13. Operator `?? throw` u čvorovima 1 i 5 je crtan kao odluka jer stvarno mijenja tok: za `null` metoda se prekida izuzetkom.
 
 ### 1.2. Kontrolni graf i IDE Code Metrics
-* **Rukom nacrtan kontrolni graf (CFG):** 
-  *(slika)*
+
+* **Rukom nacrtan kontrolni graf (CFG):**
+  ![CFG](./dodatak-izvjestaju/Amina_Bukvic/cfg.png)
+
+| Čvor | Kod |
+| :--: | :--- |
+| 1 | `var prijava = await _prijavaRepo.DajPoIdAsync(prijavaId) ??` (da li je `prijava` null?) |
+| 2 | `throw new KeyNotFoundException(...)` |
+| 3 | `if (prijava.StatusPrijave != Status.NaCekanju)` |
+| 4 | `throw new InvalidOperationException("Prijava je već obrađena.")` |
+| 5 | `var oglas = await _oglasRepo.DajPoIdAsync(prijava.OglasID) ??` (da li je `oglas` null?) |
+| 6 | `throw new KeyNotFoundException(...)` |
+| 7 | `if (oglas.StatusOglasa != Status.Aktivan)` |
+| 8 | `throw new InvalidOperationException("Oglas više nije aktivan.")` |
+| 9 | `if (oglas.BrojIzvrsilaca <= 0)` |
+| 10 | `throw new InvalidOperationException("Oglas nema ispravan broj izvršilaca.")` |
+| 11 | `prijava.StatusPrijave = Status.Prihvaceno; await UrediAsync(prijava); var svePrijave = ...; int prihvacene = 0; int brojNaCekanju = 0;` |
+| 12 | `foreach (var p in svePrijave)` |
+| 13 | `if (p.StatusPrijave == Status.Prihvaceno)` |
+| 14 | `prihvacene++` |
+| 15 | `else if (p.StatusPrijave == Status.NaCekanju)` |
+| 16 | `brojNaCekanju++` |
+| 17 | `int preostalaMjesta = oglas.BrojIzvrsilaca - prihvacene; if (preostalaMjesta < 0)` |
+| 18 | `preostalaMjesta = 0` |
+| 19 | `int visak = brojNaCekanju - preostalaMjesta; if (visak > 0)` |
+| 20 | `var zaOdbijanje = svePrijave.Where(...).OrderByDescending(...).Take(visak).ToList();` |
+| 21 | `foreach (var p in zaOdbijanje)` |
+| 22 | `p.StatusPrijave = Status.Odbijeno; await UrediAsync(p);` |
+| 23 | `if (preostalaMjesta == 0)` |
+| 24 | `oglas.StatusOglasa = Status.Neaktivan; await UrediAsync(oglas); return true;` |
+| 25 | `return false;` |
+| 26 | Kraj metode |
+
 * **Screenshot IDE Code Metrics alata:**
-  *(slika)*
-* **Raspisane putanje u kontrolom grafu:** *(Iz nacrtanog kontrolnog grafa raspisati sve moguće putanje izvršenja koda na osnovu kojih će u nastavku biti kreirani testni slučajevi)*
+  ![Code Metrics](./dodatak-izvjestaju/Amina_Bukvic/code-metrics-baseline.png)
+* **Raspisane putanje u kontrolnom grafu** (`[...]×n` znači n prolaza kroz petlju tom granom; "odabrana" je prijava koja se prihvata):
+
+| # | Putanja | Nova pokrivena ivica | Ulaz koji je izaziva |
+| :-- | :--- | :--- | :--- |
+| P1 | 1→3→5→7→9→11→[12→13→14]→12→17→19→23→25→26 | osnovna | `BrojIzvrsilaca = 2`, prijave: [odabrana] |
+| P2 | 1→2→26 | 1→2, 2→26 | Nepostojeća prijava |
+| P3 | 1→3→4→26 | 3→4, 4→26 | Prijava je već prihvaćena ili odbijena |
+| P4 | 1→3→5→6→26 | 5→6, 6→26 | Nepostojeći oglas |
+| P5 | 1→3→5→7→8→26 | 7→8, 8→26 | Oglas je neaktivan |
+| P6 | 1→3→5→7→9→10→26 | 9→10, 10→26 | `BrojIzvrsilaca = 0` |
+| P7 | 1→3→5→7→9→11→12→17→19→23→25→26 | odluka 12 = F bez ijednog prolaza | `BrojIzvrsilaca = 1`, prazna lista prijava |
+| P8 | 1→3→5→7→9→11→[12→13→15]→12→17→19→23→25→26 | 13→15, 15→12 | `BrojIzvrsilaca = 2`, prijave: [odbijena] |
+| P9 | 1→3→5→7→9→11→[12→13→15→16]→12→17→19→23→25→26 | 15→16, 16→12 | `BrojIzvrsilaca = 2`, prijave: [druga na čekanju] |
+| P10 | 1→3→5→7→9→11→[12→13→14]→12→17→19→23→24→26 | 23→24, 24→26 | `BrojIzvrsilaca = 1`, prijave: [odabrana] |
+| P11 | 1→3→5→7→9→11→[12→13→14]×2→12→17→18→19→23→24→26 | 17→18, 18→19 | `BrojIzvrsilaca = 1`, prijave: [odabrana, ranije prihvaćena] |
+| P12 | 1→3→5→7→9→11→[12→13→14]→[12→13→15→16]×2→12→17→19→20→[21→22]→21→23→25→26 | 19→20, 20→21, 21→22, 22→21, 21→23 | `BrojIzvrsilaca = 2`, prijave: [odabrana, ranija na čekanju, kasnija na čekanju] |
+| P13 | 1→3→5→7→9→11→…→19→20→21→23→… | odluka 21 = F bez ijednog prolaza | Neizvodljiva |
+
+P13 nije izvodljiva: kada je `visak > 0`, na čekanju postoji barem jedna prijava, pa lista `zaOdbijanje` nikad nije prazna i petlja u čvoru 21 se uvijek izvrši barem jednom. Zato bazni skup ima 12 izvodljivih putanja.
 
 ### 1.3. Diskusija kvaliteta koda
- **Kratka analiza (maksimalno 3 rečenice):** `[Ovdje objasniti šta dobijene vrijednosti govore o održivosti i testabilnosti metode.]`
+
+**Kratka analiza (maksimalno 3 rečenice):** V(G) = 13 je iznad preporučene granice od 10, pa bazni skup traži 13 putanja (12 izvodljivih) i metoda je primjetno teža za testiranje od ostalih metoda klase (CC 1–6). MI 46 je još u zelenoj zoni Visual Studio skale, ali je najniži u klasi, jer je metoda duga (28 izvršnih linija) i ima mnogo operatora i operanada. Složenost dolazi iz niza ranih provjera na početku i grananja u petlji brojanja, što su prirodni kandidati za izdvajanje u pomoćne metode pri refaktoringu.
 
 ---
 
