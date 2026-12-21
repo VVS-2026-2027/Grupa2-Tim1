@@ -847,30 +847,7 @@ namespace PopravkaBa.Web.Controllers
                 }
             }
 
-            var vm = new OglasUslugeDetaljiViewModel
-            {
-                OglasId = oglas.OglasID,
-                Naslov = oglas.Naslov,
-                Opis = oglas.Opis,
-                DatumObjave = oglas.DatumObjave,
-                StatusOglasa = oglas.StatusOglasa,
-                Lokacija = oglas.Mjesto?.Naziv,
-                MinBudzet = oglas.MinBudzet,
-                MaxBudzet = oglas.MaxBudzet,
-                Slika = oglas.Slika,
-                Kategorije = oglas.Kategorije?.Select(k => k.Kategorija?.Naziv ?? "").Where(n => n != "").ToList() ?? new(),
-                VlasnikId = oglas.VlasnikOglasaID,
-                VlasnikUsername = vlasnik?.UserName ?? oglas.VlasnikOglasaID,
-                VlasnikDisplayName = oglas.VlasnikOglasa?.DisplayName ?? "—",
-                VlasnikSlika = oglas.VlasnikOglasa?.Slika,
-                Ponude = ponudeDto,
-                ProsjecnaCijenaPonude = prosjecnaCijenaKategorije,
-                JeVlasnik = trenutniKorisnikId == oglas.VlasnikOglasaID
-                                || User.IsInRole("Administrator"),
-                MozeApplicirati = trenutniKorisnikId != oglas.VlasnikOglasaID &&(User.IsInRole("Majstor") || User.IsInRole("Firma")),
-
-                VecApplicirao = vecApplicirao
-            };
+            var vm = KreirajViewModel(oglas, vlasnik, ponudeDto, prosjecnaCijenaKategorije, trenutniKorisnikId, vecApplicirao);
 
             // Završen posao: da li je vlasnik već ocijenio izvršioca (za poruku umjesto CTA)
             if (oglas.StatusOglasa == Status.Isporuceno && vm.JeVlasnik  && trenutniKorisnikId != null && izvrsenaPonuda != null)
@@ -879,6 +856,33 @@ namespace PopravkaBa.Web.Controllers
             }
             return View(vm);
         }
+
+        // ViewModel stranice detalja: podaci oglasa i vlasnika, ponude i prava prijavljenog korisnika
+        private OglasUslugeDetaljiViewModel KreirajViewModel(OglasUsluge oglas, ApplicationUser? vlasnik,
+            List<PonudaDto> ponudeDto, decimal? prosjecnaCijenaKategorije, string? trenutniKorisnikId, bool vecApplicirao) => new()
+        {
+            OglasId = oglas.OglasID,
+            Naslov = oglas.Naslov,
+            Opis = oglas.Opis,
+            DatumObjave = oglas.DatumObjave,
+            StatusOglasa = oglas.StatusOglasa,
+            Lokacija = oglas.Mjesto?.Naziv,
+            MinBudzet = oglas.MinBudzet,
+            MaxBudzet = oglas.MaxBudzet,
+            Slika = oglas.Slika,
+            Kategorije = oglas.Kategorije?.Select(k => k.Kategorija?.Naziv ?? "").Where(n => n != "").ToList() ?? new(),
+            VlasnikId = oglas.VlasnikOglasaID,
+            VlasnikUsername = vlasnik?.UserName ?? oglas.VlasnikOglasaID,
+            VlasnikDisplayName = oglas.VlasnikOglasa?.DisplayName ?? "—",
+            VlasnikSlika = oglas.VlasnikOglasa?.Slika,
+            Ponude = ponudeDto,
+            ProsjecnaCijenaPonude = prosjecnaCijenaKategorije,
+            JeVlasnik = trenutniKorisnikId == oglas.VlasnikOglasaID
+                            || User.IsInRole("Administrator"),
+            MozeApplicirati = trenutniKorisnikId != oglas.VlasnikOglasaID
+                              && (User.IsInRole("Majstor") || User.IsInRole("Firma")),
+            VecApplicirao = vecApplicirao
+        };
 
         // Prosječna cijena po kategoriji oglasa (platforma-wide); null ako oglas nema kategorija
         private async Task<decimal?> DajProsjekCijene(OglasUsluge oglas)
