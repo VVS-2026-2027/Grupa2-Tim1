@@ -53,23 +53,10 @@ namespace PopravkaBa.Benchmarks
                     Kategorija = new Kategorija { ID = k, Naziv = $"Kategorija {k}" }
                 }).ToList()
             };
-            var fasada = new Mock<IOglasUslugeFacade>();
-            fasada.Setup(f => f.DajOglasPoId(1)).ReturnsAsync(oglas);
-
-            var ponudeServis = new Mock<IPonudaUslugeService>();
-            ponudeServis.Setup(p => p.DajProsjekCijenePoKategorijama(It.IsAny<IEnumerable<int>>())).ReturnsAsync(120m);
-
-            var recenzije = new Mock<IRecenzijaService>();
-            recenzije.Setup(r => r.MozeOstavitiRecenziju(It.IsAny<string>(), It.IsAny<string>())).ReturnsAsync(true);
-
-            var userManager = new Mock<UserManager<ApplicationUser>>(
-                Mock.Of<IUserStore<ApplicationUser>>(), null!, null!, null!, null!, null!, null!, null!, null!);
-            userManager.Setup(m => m.GetUserId(It.IsAny<ClaimsPrincipal>())).Returns(VlasnikID);
-            userManager.Setup(m => m.FindByIdAsync(It.IsAny<string>()))
-                .ReturnsAsync((string id) => new ApplicationUser { Id = id, UserName = id });
-
-            _oglasUslugeController = new OglasUslugeController(fasada.Object, Mock.Of<IMjestoService>(), userManager.Object,
-                ponudeServis.Object, recenzije.Object, NullLogger<OglasUslugeController>.Instance, Mock.Of<IFileStorage>());
+            // Fake zavisnosti (Fakes.cs) umjesto Moq-a: ne pamte pozive, pa memorija ne raste tokom mjerenja
+            _oglasUslugeController = new OglasUslugeController(new FakeOglasUslugeFacade(oglas), Mock.Of<IMjestoService>(),
+                new FakeUserManager(Mock.Of<IUserStore<ApplicationUser>>(), VlasnikID), new FakePonudaUslugeService(120m),
+                new FakeRecenzijaService(), NullLogger<OglasUslugeController>.Instance, Mock.Of<IFileStorage>());
 
             var korisnik = new ClaimsPrincipal(new ClaimsIdentity(new[]
             {
