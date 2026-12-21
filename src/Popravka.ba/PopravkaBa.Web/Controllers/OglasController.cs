@@ -842,27 +842,7 @@ namespace PopravkaBa.Web.Controllers
                 foreach (var p in oglas.Ponude)
                 {
                     var username = p.Izvrsilac?.UserName ?? (await _userManager.FindByIdAsync(p.IzvrsilacID))?.UserName ?? p.IzvrsilacID;
-                    ponudeDto.Add(new PonudaDto
-                    {
-                        PonudaId = p.ID,
-                        IzvrsilacId = p.IzvrsilacID,
-                        IzvrsilacUsername = username,
-                        IzvrsilacIme = p.Izvrsilac?.DisplayName ?? "—",
-                        IzvrsilacSlika = p.Izvrsilac?.Slika,
-                        IzvrsilacKategorija = p.Izvrsilac?.Kategorije?.FirstOrDefault()?.Kategorija?.Naziv,
-                        Verificiran = false,
-                        Cijena = p.Cijena,
-                        TipIsplate = p.TipIsplate,
-                        ProsjecnaOcjena = (decimal)(p.Izvrsilac?.ProsjecnaOcjena ?? 0),
-                        BrojRecenzija = p.Izvrsilac?.BrojRecenzija ?? 0,
-                        DatumPocetka = p.DatumPocetkaUsluge,
-                        DatumKraja = p.DatumOcekivanogZavrsetka,
-                        StatusPonude = p.StatusPonude,
-                        Poruka = p.Poruka,
-                        RazlikaOdProsjeka = p.Cijena.HasValue && prosjecnaCijenaKategorije.HasValue
-                        ? (decimal)p.Cijena.Value - prosjecnaCijenaKategorije.Value
-                        : null
-                    });
+                    ponudeDto.Add(MapirajPonudu(p, username, prosjecnaCijenaKategorije));
 
                     if (p.IzvrsilacID == trenutniKorisnikId)
                         vecApplicirao = true;
@@ -894,7 +874,7 @@ namespace PopravkaBa.Web.Controllers
                 JeVlasnik = trenutniKorisnikId == oglas.VlasnikOglasaID
                                 || User.IsInRole("Administrator"),
                 MozeApplicirati = trenutniKorisnikId != oglas.VlasnikOglasaID &&(User.IsInRole("Majstor") || User.IsInRole("Firma")),
-                                  
+
                 VecApplicirao = vecApplicirao
             };
 
@@ -905,6 +885,30 @@ namespace PopravkaBa.Web.Controllers
             }
             return View(vm);
         }
+
+        // Mapiranje ponude u DTO, sa razlikom cijene od prosjeka kategorije
+        private static PonudaDto MapirajPonudu(PonudaUsluge p, string username, decimal? prosjecnaCijenaKategorije) => new()
+        {
+            PonudaId = p.ID,
+            IzvrsilacId = p.IzvrsilacID,
+            IzvrsilacUsername = username,
+            IzvrsilacIme = p.Izvrsilac?.DisplayName ?? "—",
+            IzvrsilacSlika = p.Izvrsilac?.Slika,
+            IzvrsilacKategorija = p.Izvrsilac?.Kategorije?.FirstOrDefault()?.Kategorija?.Naziv,
+            Verificiran = false,
+            Cijena = p.Cijena,
+            TipIsplate = p.TipIsplate,
+            ProsjecnaOcjena = (decimal)(p.Izvrsilac?.ProsjecnaOcjena ?? 0),
+            BrojRecenzija = p.Izvrsilac?.BrojRecenzija ?? 0,
+            DatumPocetka = p.DatumPocetkaUsluge,
+            DatumKraja = p.DatumOcekivanogZavrsetka,
+            StatusPonude = p.StatusPonude,
+            Poruka = p.Poruka,
+            RazlikaOdProsjeka = p.Cijena.HasValue && prosjecnaCijenaKategorije.HasValue
+                ? (decimal)p.Cijena.Value - prosjecnaCijenaKategorije.Value
+                : null
+        };
+
         public async Task<IActionResult> ObjaviOglas()
         {
             ViewBag.Kategorije = await _facadeService.DajSveKategorije();
