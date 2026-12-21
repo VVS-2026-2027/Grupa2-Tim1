@@ -7,6 +7,7 @@ using PopravkaBa.Domain.Interfaces;
 using PopravkaBa.Domain.Models;
 using PopravkaBa.Web.Models.ViewModels;
 using PopravkaBa.Domain.Enums;
+using System.Diagnostics.CodeAnalysis;
 
 namespace PopravkaBa.Web.Controllers
 {
@@ -841,8 +842,7 @@ namespace PopravkaBa.Web.Controllers
                     if (p.IzvrsilacID == trenutniKorisnikId)
                         vecApplicirao = true;
 
-                    if (izvrsenaPonuda == null &&
-                        (p.StatusPonude == Status.Isporuceno || p.StatusPonude == Status.Prihvaceno))
+                    if (izvrsenaPonuda == null && JeIzvrsenaPonuda(p))
                         izvrsenaPonuda = p;
                 }
             }
@@ -850,12 +850,22 @@ namespace PopravkaBa.Web.Controllers
             var vm = KreirajViewModel(oglas, vlasnik, ponudeDto, prosjecnaCijenaKategorije, trenutniKorisnikId, vecApplicirao);
 
             // Završen posao: da li je vlasnik već ocijenio izvršioca (za poruku umjesto CTA)
-            if (oglas.StatusOglasa == Status.Isporuceno && vm.JeVlasnik  && trenutniKorisnikId != null && izvrsenaPonuda != null)
+            if (TrebaProvjeritiRecenziju(oglas, vm, trenutniKorisnikId, izvrsenaPonuda))
             {
                 vm.VecOcijenjen = !await _recenzijaService.MozeOstavitiRecenziju(trenutniKorisnikId, izvrsenaPonuda.IzvrsilacID);
             }
             return View(vm);
         }
+
+        // Ponuda čiji je posao dogovoren ili već isporučen
+        private static bool JeIzvrsenaPonuda(PonudaUsluge p) =>
+            p.StatusPonude == Status.Isporuceno || p.StatusPonude == Status.Prihvaceno;
+
+        // Recenzija se provjerava samo kad vlasnik gleda isporučen oglas koji ima izvršenu ponudu
+        // (najrjeđe tačan uslov ide prvi, kao u code tuningu)
+        private static bool TrebaProvjeritiRecenziju(OglasUsluge oglas, OglasUslugeDetaljiViewModel vm,
+            [NotNullWhen(true)] string? trenutniKorisnikId, [NotNullWhen(true)] PonudaUsluge? izvrsenaPonuda) =>
+            oglas.StatusOglasa == Status.Isporuceno && vm.JeVlasnik && trenutniKorisnikId != null && izvrsenaPonuda != null;
 
         // ViewModel stranice detalja: podaci oglasa i vlasnika, ponude i prava prijavljenog korisnika
         private OglasUslugeDetaljiViewModel KreirajViewModel(OglasUsluge oglas, ApplicationUser? vlasnik,
