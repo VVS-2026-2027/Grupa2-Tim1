@@ -25,14 +25,32 @@ internal static class PrijavaOglasServiceTestHelper
         return oglas;
     }
 
+    internal static readonly DateTime PocetnoVrijeme = new(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
+
     internal static PrijavaRadnoMjesto NovaPrijava(
-        int id, string majstorId = MajstorId, Status status = Status.NaCekanju) => new()
+        int id, string majstorId = MajstorId, Status status = Status.NaCekanju,
+        int minutaNakonPocetka = 0) => new()
     {
         ID = id,
         OglasID = OglasId,
         MajstorID = majstorId,
-        StatusPrijave = status
+        StatusPrijave = status,
+        VrijemePrijave = PocetnoVrijeme.AddMinutes(minutaNakonPocetka)
     };
+
+    // Prijave koje repozitorij vraća za oglas (DajSvePrijaveOglasaAsync)
+    internal static void PostaviPrijaveOglasa(Mock<IPrijavaRadnoMjestoRepository> prijave,
+        params PrijavaRadnoMjesto[] prijaveOglasa) =>
+        prijave.Setup(r => r.DajSvePrijaveOglasaAsync(OglasId)).ReturnsAsync(prijaveOglasa);
+
+    // Prijava koja se prihvata, sa podešenim DajPoIdAsync
+    internal static PrijavaRadnoMjesto PostaviOdabranu(Mock<IPrijavaRadnoMjestoRepository> prijave,
+        int id, Status status = Status.NaCekanju)
+    {
+        var odabrana = NovaPrijava(id, status: status);
+        prijave.Setup(r => r.DajPoIdAsync(id)).ReturnsAsync(odabrana);
+        return odabrana;
+    }
 
     internal static KreirajPrijavaRadnoMjestoDto NoviZahtjev() => new()
     {

@@ -137,6 +137,12 @@ public class PrijavaOglasServiceTests
             Times.Once());
     }
 
+    // ---------- PrihvatiPonudu (white-box, projektni zadatak 2) ----------
+    // Čvorovi i putanje odnose se na kontrolni graf iz izvještaja AminaBukvić.md (sekcija 1).
+    // "Odabrana" je prijava koja se prihvata (ID = PrijavaId).
+
+    // White-box: Path coverage – P2: 1->2->26 (prijava ne postoji)
+    // White-box: Branch coverage – odluka 1 (prijava == null) = true
     [TestMethod]
     [Owner("Amina Bukvić")]
     public async Task PrihvatiPonudu_NepostojecaPrijava_BacaKeyNotFoundException()
@@ -153,6 +159,29 @@ public class PrijavaOglasServiceTests
         _oglasi.Verify(r => r.DajPoIdAsync(It.IsAny<int>()), Times.Never());
     }
 
+    // White-box: Path coverage – P3: 1->3->4->26 (prijava je već obrađena)
+    // White-box: Branch coverage – odluka 3 (StatusPrijave != NaCekanju) = true, za oba obrađena statusa
+    [TestMethod]
+    [Owner("Amina Bukvić")]
+    [DataRow(Status.Prihvaceno)]
+    [DataRow(Status.Odbijeno)]
+    public async Task PrihvatiPonudu_PrijavaVecObradjena_BacaInvalidOperationException(Status status)
+    {
+        // Arrange
+        var odabrana = PostaviOdabranu(_prijave, PrijavaId, status);
+
+        // Act
+        Func<Task> prihvati = () => _servis.PrihvatiPonudu(PrijavaId);
+
+        // Assert
+        var greska = await Assert.ThrowsExactlyAsync<InvalidOperationException>(prihvati);
+        Assert.AreEqual("Prijava je već obrađena.", greska.Message);
+        Assert.AreEqual(status, odabrana.StatusPrijave);
+        _oglasi.Verify(r => r.DajPoIdAsync(It.IsAny<int>()), Times.Never());
+    }
+
+    // White-box: Path coverage – P4: 1->3->5->6->26 (oglas ne postoji)
+    // White-box: Branch coverage – odluka 3 = false, odluka 5 (oglas == null) = true
     [TestMethod]
     [Owner("Amina Bukvić")]
     public async Task PrihvatiPonudu_NepostojeciOglas_BacaKeyNotFoundException()
@@ -172,6 +201,209 @@ public class PrijavaOglasServiceTests
             Times.Never());
     }
 
+    // White-box: Path coverage – P5: 1->3->5->7->8->26 (oglas nije aktivan)
+    // White-box: Branch coverage – odluka 5 = false, odluka 7 (StatusOglasa != Aktivan) = true
+    [TestMethod]
+    [Owner("Amina Bukvić")]
+    public async Task PrihvatiPonudu_NeaktivanOglas_BacaInvalidOperationException()
+    {
+        // Arrange
+        PostaviOglas(_oglasi, 1, Status.Neaktivan);
+        var odabrana = PostaviOdabranu(_prijave, PrijavaId);
+
+        // Act
+        Func<Task> prihvati = () => _servis.PrihvatiPonudu(PrijavaId);
+
+        // Assert
+        var greska = await Assert.ThrowsExactlyAsync<InvalidOperationException>(prihvati);
+        Assert.AreEqual("Oglas više nije aktivan.", greska.Message);
+        Assert.AreEqual(Status.NaCekanju, odabrana.StatusPrijave);
+        _prijave.Verify(r => r.UrediAsync(It.IsAny<PrijavaRadnoMjesto>()), Times.Never());
+    }
+
+    // White-box: Path coverage – P6: 1->3->5->7->9->10->26 (neispravan broj izvršilaca)
+    // White-box: Branch coverage – odluka 7 = false, odluka 9 (BrojIzvrsilaca <= 0) = true, granica 0 i negativna vrijednost
+    [TestMethod]
+    [Owner("Amina Bukvić")]
+    [DataRow(0)]
+    [DataRow(-1)]
+    public async Task PrihvatiPonudu_NeispravanBrojIzvrsilaca_BacaInvalidOperationException(int brojIzvrsilaca)
+    {
+        // Arrange
+        PostaviOglas(_oglasi, brojIzvrsilaca);
+        var odabrana = PostaviOdabranu(_prijave, PrijavaId);
+
+        // Act
+        Func<Task> prihvati = () => _servis.PrihvatiPonudu(PrijavaId);
+
+        // Assert
+        var greska = await Assert.ThrowsExactlyAsync<InvalidOperationException>(prihvati);
+        Assert.AreEqual("Oglas nema ispravan broj izvršilaca.", greska.Message);
+        Assert.AreEqual(Status.NaCekanju, odabrana.StatusPrijave);
+        _prijave.Verify(r => r.UrediAsync(It.IsAny<PrijavaRadnoMjesto>()), Times.Never());
+    }
+
+    // White-box: Path coverage – P1 (osnovna): 1->3->5->7->9->11->[12->13->14]->12->17->19->23->25->26
+    // White-box: Branch coverage – odluke 9, 17, 19 i 23 = false, odluka 13 = true
+    // White-box: Loop coverage – petlja brojanja (čvor 12): 1 prolaz
+    // White-box: Data flow – prihvacene (def 14 -> c-use 17), brojNaCekanju (def 11 -> c-use 19), preostalaMjesta (def 17 -> p-use 23, false)
+    [TestMethod]
+    [Owner("Amina Bukvić")]
+    public async Task PrihvatiPonudu_SamoOdabranaIDvaMjesta_OglasOstajeAktivan()
+    {
+        // Arrange
+        var oglas = PostaviOglas(_oglasi, 2);
+        var odabrana = PostaviOdabranu(_prijave, PrijavaId);
+        PostaviPrijaveOglasa(_prijave, odabrana);
+
+        // Act
+        bool oglasPopunjen = await _servis.PrihvatiPonudu(PrijavaId);
+
+        // Assert
+        Assert.IsFalse(oglasPopunjen);
+        Assert.AreEqual(Status.Prihvaceno, odabrana.StatusPrijave);
+        Assert.AreEqual(Status.Aktivan, oglas.StatusOglasa);
+        _prijave.Verify(r => r.UrediAsync(odabrana), Times.Once());
+        _oglasi.Verify(r => r.UrediAsync(It.IsAny<OglasRadnoMjesto>()), Times.Never());
+    }
+
+    // White-box: Path coverage – P7: 1->3->5->7->9->11->12->17->19->23->25->26 (prazna lista prijava)
+    // White-box: Loop coverage – petlja brojanja (čvor 12): 0 prolaza
+    // White-box: Data flow – prihvacene (def 11 = 0 -> c-use 17) bez redefinicije u petlji
+    [TestMethod]
+    [Owner("Amina Bukvić")]
+    public async Task PrihvatiPonudu_PraznaListaPrijava_OglasOstajeAktivan()
+    {
+        // Arrange
+        var oglas = PostaviOglas(_oglasi, 1);
+        PostaviOdabranu(_prijave, PrijavaId);
+        PostaviPrijaveOglasa(_prijave);
+
+        // Act
+        bool oglasPopunjen = await _servis.PrihvatiPonudu(PrijavaId);
+
+        // Assert
+        Assert.IsFalse(oglasPopunjen);
+        Assert.AreEqual(Status.Aktivan, oglas.StatusOglasa);
+    }
+
+    // White-box: Path coverage – P8: 1->3->5->7->9->11->[12->13->15]->12->17->19->23->25->26 (odbijena prijava)
+    // White-box: Branch coverage – odluka 13 = false, odluka 15 (NaCekanju) = false
+    [TestMethod]
+    [Owner("Amina Bukvić")]
+    public async Task PrihvatiPonudu_OdbijenaPrijavaUListi_NeBrojiSeINeMijenja()
+    {
+        // Arrange
+        var oglas = PostaviOglas(_oglasi, 2);
+        PostaviOdabranu(_prijave, PrijavaId);
+        var odbijena = NovaPrijava(6, "m2", Status.Odbijeno);
+        PostaviPrijaveOglasa(_prijave, odbijena);
+
+        // Act
+        bool oglasPopunjen = await _servis.PrihvatiPonudu(PrijavaId);
+
+        // Assert
+        Assert.IsFalse(oglasPopunjen);
+        Assert.AreEqual(Status.Odbijeno, odbijena.StatusPrijave);
+        Assert.AreEqual(Status.Aktivan, oglas.StatusOglasa);
+        _prijave.Verify(r => r.UrediAsync(odbijena), Times.Never());
+    }
+
+    // White-box: Path coverage – P9: 1->3->5->7->9->11->[12->13->15->16]->12->17->19->23->25->26 (prijava na čekanju, ima mjesta)
+    // White-box: Branch coverage – odluka 15 = true, odluka 19 (visak > 0) = false
+    // White-box: Data flow – brojNaCekanju (def 16 -> c-use 19), visak (def 19 -> p-use 19, false)
+    [TestMethod]
+    [Owner("Amina Bukvić")]
+    public async Task PrihvatiPonudu_NaCekanjuManjeNegoMjesta_NikogNeOdbija()
+    {
+        // Arrange
+        var oglas = PostaviOglas(_oglasi, 2);
+        PostaviOdabranu(_prijave, PrijavaId);
+        var naCekanju = NovaPrijava(6, "m2");
+        PostaviPrijaveOglasa(_prijave, naCekanju);
+
+        // Act
+        bool oglasPopunjen = await _servis.PrihvatiPonudu(PrijavaId);
+
+        // Assert
+        Assert.IsFalse(oglasPopunjen);
+        Assert.AreEqual(Status.NaCekanju, naCekanju.StatusPrijave);
+        Assert.AreEqual(Status.Aktivan, oglas.StatusOglasa);
+    }
+
+    // White-box: Path coverage – P10: 1->3->5->7->9->11->[12->13->14]->12->17->19->23->24->26 (zadnje slobodno mjesto)
+    // White-box: Branch coverage – odluka 23 (preostalaMjesta == 0) = true
+    // White-box: Data flow – preostalaMjesta (def 17 -> p-use 23, true)
+    [TestMethod]
+    [Owner("Amina Bukvić")]
+    public async Task PrihvatiPonudu_ZadnjeSlobodnoMjesto_ZatvaraOglas()
+    {
+        // Arrange
+        var oglas = PostaviOglas(_oglasi, 1);
+        var odabrana = PostaviOdabranu(_prijave, PrijavaId);
+        PostaviPrijaveOglasa(_prijave, odabrana);
+
+        // Act
+        bool oglasPopunjen = await _servis.PrihvatiPonudu(PrijavaId);
+
+        // Assert
+        Assert.IsTrue(oglasPopunjen);
+        Assert.AreEqual(Status.Neaktivan, oglas.StatusOglasa);
+        _oglasi.Verify(r => r.UrediAsync(oglas), Times.Once());
+    }
+
+    // White-box: Path coverage – P11: 1->3->5->7->9->11->[12->13->14]×2->12->17->18->19->23->24->26 (više prihvaćenih nego mjesta)
+    // White-box: Branch coverage – odluka 17 (preostalaMjesta < 0) = true
+    // White-box: Loop coverage – petlja brojanja: 2 prolaza
+    // White-box: Data flow – prihvacene (def 14 -> c-use 14 u sljedećem prolazu), preostalaMjesta (def 18 -> c-use 19 i p-use 23)
+    [TestMethod]
+    [Owner("Amina Bukvić")]
+    public async Task PrihvatiPonudu_VisePrihvacenihNegoMjesta_PreostalaMjestaNisuNegativna()
+    {
+        // Arrange
+        var oglas = PostaviOglas(_oglasi, 1);
+        var odabrana = PostaviOdabranu(_prijave, PrijavaId);
+        var ranijePrihvacena = NovaPrijava(6, "m2", Status.Prihvaceno);
+        PostaviPrijaveOglasa(_prijave, odabrana, ranijePrihvacena);
+
+        // Act
+        bool oglasPopunjen = await _servis.PrihvatiPonudu(PrijavaId);
+
+        // Assert
+        Assert.IsTrue(oglasPopunjen);
+        Assert.AreEqual(Status.Neaktivan, oglas.StatusOglasa);
+        _prijave.Verify(r => r.UrediAsync(ranijePrihvacena), Times.Never());
+    }
+
+    // White-box: Path coverage – P12: 1->3->5->7->9->11->[12->13->14]->[12->13->15->16]×2->12->17->19->20->[21->22]->21->23->25->26
+    // White-box: Branch coverage – odluka 19 (visak > 0) = true, odluka 21 = true pa false, odluka 23 = false
+    // White-box: Loop coverage – petlja odbijanja (čvor 21): 1 prolaz
+    // White-box: Data flow – brojNaCekanju (def 16 -> c-use 16), visak (def 19 -> p-use 19 true i c-use 20 u Take(visak))
+    [TestMethod]
+    [Owner("Amina Bukvić")]
+    public async Task PrihvatiPonudu_ViseNaCekanjuNegoMjesta_OdbijaNajkasnijuPrijavu()
+    {
+        // Arrange: 2 mjesta, odabrana zauzima jedno, na čekanju su dvije prijave
+        var oglas = PostaviOglas(_oglasi, 2);
+        var odabrana = PostaviOdabranu(_prijave, PrijavaId);
+        var ranija = NovaPrijava(6, "m2", minutaNakonPocetka: 10);
+        var kasnija = NovaPrijava(7, "m3", minutaNakonPocetka: 20);
+        PostaviPrijaveOglasa(_prijave, odabrana, ranija, kasnija);
+
+        // Act
+        bool oglasPopunjen = await _servis.PrihvatiPonudu(PrijavaId);
+
+        // Assert: višak je 1, pa se odbija samo najkasnija prijava, a oglas ostaje otvoren
+        Assert.IsFalse(oglasPopunjen);
+        Assert.AreEqual(Status.Odbijeno, kasnija.StatusPrijave);
+        Assert.AreEqual(Status.NaCekanju, ranija.StatusPrijave);
+        Assert.AreEqual(Status.Aktivan, oglas.StatusOglasa);
+        _prijave.Verify(r => r.UrediAsync(kasnija), Times.Once());
+        _prijave.Verify(r => r.UrediAsync(ranija), Times.Never());
+    }
+
+    // White-box: Loop coverage – petlja brojanja: 2 prolaza (oba statusa); petlja odbijanja se ne izvršava
+    // White-box: Branch coverage – odluka 13 = true i false u istom pozivu, odluka 19 = false
     [TestMethod]
     [Owner("Amina Bukvić")]
     public async Task PrihvatiPonudu_ImaSlobodnihMjesta_OstavljaOglasAktivnim()
@@ -197,6 +429,8 @@ public class PrijavaOglasServiceTests
         _oglasi.Verify(r => r.UrediAsync(oglas), Times.Never());
     }
 
+    // White-box: Branch coverage – odluka 19 = true i odluka 23 = true u istom pozivu (popunjen oglas odbija sve na čekanju)
+    // White-box: Loop coverage – petlja brojanja: 3 prolaza (svi statusi); petlja odbijanja: 1 prolaz
     [TestMethod]
     [Owner("Amina Bukvić")]
     public async Task PrihvatiPonudu_PopunjenOglas_OdbijaPrijaveNaCekanju()
@@ -220,6 +454,7 @@ public class PrijavaOglasServiceTests
         _prijave.Verify(r => r.UrediAsync(ranijePrihvacena), Times.Never());
     }
 
+    // White-box: Branch coverage – odluka 23 = true kad je oglas popunjen ranije prihvaćenom prijavom (višak 0)
     [TestMethod]
     [Owner("Amina Bukvić")]
     public async Task PrihvatiPonudu_PopunjenOglas_ZatvaraOglas()
@@ -239,6 +474,55 @@ public class PrijavaOglasServiceTests
         Assert.IsTrue(oglasPopunjen);
         Assert.AreEqual(Status.Neaktivan, oglas.StatusOglasa);
         _oglasi.Verify(r => r.UrediAsync(oglas), Times.Once());
+    }
+
+    // White-box: Loop coverage – petlja odbijanja (čvor 21): 2 prolaza, petlja brojanja: 3 prolaza
+    [TestMethod]
+    [Owner("Amina Bukvić")]
+    public async Task PrihvatiPonudu_ZadnjeMjestoIDvijeNaCekanju_OdbijaObje()
+    {
+        // Arrange
+        var oglas = PostaviOglas(_oglasi, 1);
+        var odabrana = PostaviOdabranu(_prijave, PrijavaId);
+        var prva = NovaPrijava(6, "m2", minutaNakonPocetka: 10);
+        var druga = NovaPrijava(7, "m3", minutaNakonPocetka: 20);
+        PostaviPrijaveOglasa(_prijave, odabrana, prva, druga);
+
+        // Act
+        bool oglasPopunjen = await _servis.PrihvatiPonudu(PrijavaId);
+
+        // Assert
+        Assert.IsTrue(oglasPopunjen);
+        Assert.AreEqual(Status.Odbijeno, prva.StatusPrijave);
+        Assert.AreEqual(Status.Odbijeno, druga.StatusPrijave);
+        Assert.AreEqual(Status.Neaktivan, oglas.StatusOglasa);
+        _prijave.Verify(r => r.UrediAsync(It.Is<PrijavaRadnoMjesto>(p => p.StatusPrijave == Status.Odbijeno)),
+            Times.Exactly(2));
+    }
+
+    // White-box: Loop coverage – m prolaza: petlja brojanja 10 prolaza, petlja odbijanja 5 prolaza
+    // White-box: Data flow – visak (def 19 -> c-use 20): Take(visak) odbija tačno 5 najkasnijih prijava
+    [TestMethod]
+    [Owner("Amina Bukvić")]
+    public async Task PrihvatiPonudu_DevetNaCekanjuICetiriMjesta_OdbijaPetNajkasnijih()
+    {
+        // Arrange: 5 mjesta, odabrana zauzima jedno, ostaju 4 mjesta za 9 prijava na čekanju
+        var oglas = PostaviOglas(_oglasi, 5);
+        var odabrana = PostaviOdabranu(_prijave, PrijavaId);
+        var naCekanju = Enumerable.Range(1, 9)
+            .Select(i => NovaPrijava(100 + i, $"m{i}", minutaNakonPocetka: i))
+            .ToArray();
+        PostaviPrijaveOglasa(_prijave, naCekanju.Prepend(odabrana).ToArray());
+
+        // Act
+        bool oglasPopunjen = await _servis.PrihvatiPonudu(PrijavaId);
+
+        // Assert: prijave 1–4 (najranije) čekaju, prijave 5–9 (najkasnije) su odbijene
+        Assert.IsFalse(oglasPopunjen);
+        CollectionAssert.AreEqual(
+            Enumerable.Repeat(Status.NaCekanju, 4).Concat(Enumerable.Repeat(Status.Odbijeno, 5)).ToArray(),
+            naCekanju.Select(p => p.StatusPrijave).ToArray());
+        Assert.AreEqual(Status.Aktivan, oglas.StatusOglasa);
     }
 
     [TestMethod]

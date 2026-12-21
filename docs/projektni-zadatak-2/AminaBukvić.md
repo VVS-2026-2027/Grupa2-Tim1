@@ -99,31 +99,69 @@ P13 nije izvodljiva: kada je `visak > 0`, na čekanju postoji barem jedna prijav
 
 ## 2. White-box testiranje
 
- **Git commit hash sa implementiranim testovima:** `[unijeti hash]`
+**Git commit hash sa implementiranim testovima:** `[unijeti hash]`
+
+Testovi su u `PopravkaBa.Tests/PrijaveOglasRadnoMjesto/PrijavaOglasServiceTests.cs`, u sekciji `PrihvatiPonudu (white-box)`. Iznad svakog testa u komentaru su navedene tehnika i slučaj koji pokriva. Pet testova iz prethodnog zadatka (TC-01, TC-03, TC-13, TC-14, TC-15) zadržano je i dopunjeno komentarima.
 
 ### 2.1. Primijenjene tehnike i pokrivenost (Code Coverage)
 
-| Tehnika testiranja | Primjenjiva? (Da/Ne) | Obrazloženje (ako nije primjenjiva) |Naziv unit test metoda u kodu |
-| :--- | :---: | :--- | :---: |
-| **Statement coverage** | `[Da/Ne]` | `[npr. /]` |  
-| **Branch (Decision) coverage** | `[Da/Ne]` | `[npr. /]` |  |
-| **Condition coverage** | `[Da/Ne]` | `[npr. Nema složenih uslova ili primijenjeno]` | |
-| **MCDC coverage** | `[Da/Ne]` | `[npr. Nema složenih uslova ili primijenjeno]` | |
-| **Loop coverage** | `[Da/Ne]` | `[npr. Nema petlji]` | |
-| **Data flow coverage** | `[Da/Ne]` | `[npr. Nema složenih uslova ili primijenjeno]` | |
-| **Path coverage** | `[Da/Ne]` | `[npr. Beskonačan broj puteva zbog petlje]` |  |
+| Tehnika testiranja | Primjenjiva? (Da/Ne) | Obrazloženje (ako nije primjenjiva) | Naziv unit test metoda u kodu |
+| :--- | :---: | :--- | :--- |
+| **Statement coverage** | Da | / | `TC-01–TC-06, TC-10, TC-11, TC-12` |
+| **Branch (Decision) coverage** | Da | / | `TC-01–TC-12` (obje grane svih 12 odluka) |
+| **Condition coverage** | Ne | Metoda nema složenih uslova: svaka od 12 odluka ima jedan uslov, bez `&&` i `\|\|`, pa se condition coverage svodi na branch coverage. | / |
+| **MCDC coverage** | Ne | Iz istog razloga: nema odluke sa više uslova čiji bi se nezavisni uticaj dokazivao parovima testova. | / |
+| **Loop coverage** | Da | Petlja brojanja: 0, 1, 2 i m = 10 prolaza. Petlja odbijanja: 1, 2 i m = 5 prolaza; 0 prolaza nije izvodljivo (P13). Petlje nemaju fiksan maksimum, pa se n − 1, n i n + 1 ne testiraju. | `TC-07 (0), TC-06 (1), TC-11 (2), TC-17 (m)`; `TC-12 (1), TC-16 (2), TC-17 (m)` |
+| **Data flow coverage** | Da | All-uses za `prihvacene`, `brojNaCekanju`, `preostalaMjesta` i `visak` (tabela ispod) | `TC-06, TC-07, TC-09, TC-10, TC-11, TC-12, TC-17` |
+| **Path coverage** | Da (bazni skup) | Puna pokrivenost puteva nije moguća jer dvije `foreach` petlje daju neograničen broj puteva. Testiran je basis path coverage: V(G) = 13 linearno nezavisnih putanja iz sekcije 1, od kojih je 12 izvodljivo. | `TC-01–TC-12` |
+
+**Data flow (all-uses):**
+
+| Varijabla | DU par (def → upotreba) | Test |
+| :--- | :--- | :--- |
+| `prihvacene` | 11 (= 0) → c-use 17, bez prolaza kroz čvor 14 | TC-07 |
+| `prihvacene` | 14 → c-use 17 | TC-06 |
+| `prihvacene` | 14 → c-use 14 (sljedeći prolaz) | TC-11 |
+| `brojNaCekanju` | 11 (= 0) → c-use 19 | TC-06 |
+| `brojNaCekanju` | 16 → c-use 19 | TC-09 |
+| `brojNaCekanju` | 16 → c-use 16 (sljedeći prolaz) | TC-12 |
+| `preostalaMjesta` | 17 → p-use 17 (true / false) | TC-11 / TC-06 |
+| `preostalaMjesta` | 17 → c-use 19, p-use 23 (false / true) | TC-06 / TC-10 |
+| `preostalaMjesta` | 18 → c-use 19, p-use 23 | TC-11 |
+| `visak` | 19 → p-use 19 (true / false) | TC-12 / TC-09 |
+| `visak` | 19 → c-use 20 (`Take(visak)`) | TC-12, TC-17 |
 
 ### 2.2. Dizajnirani testni slučajevi (Pregled)
 
 | ID testa | Naziv unit test metode u kodu | Ulazni parametri | Očekivani izlaz / ponašanje | Koju granu / putanju pokriva (čvorovi sa CFG-a) |
 | :--- | :--- | :--- | :--- | :--- |
-| **TC-01** | `NazivTesta_1` | `[ulaz]` | `[izlaz]` | `[npr. 1 -> 2 -> 4 -> 8]` |
-| **TC-02** | `NazivTesta_2` | `[ulaz]` | `[izlaz]` | `[npr. 1 -> 2 -> 3 -> 5 -> 8]` |
-| **TC-03** | `[...]` | `[...]` | `[...]` | `[...]` |
+| **TC-01** | `PrihvatiPonudu_NepostojecaPrijava_BacaKeyNotFoundException` | prijava ne postoji | `KeyNotFoundException`, oglas se ne dohvata | P2: 1→2→26 |
+| **TC-02** | `PrihvatiPonudu_PrijavaVecObradjena_BacaInvalidOperationException` | status prijave `Prihvaceno` / `Odbijeno` | `InvalidOperationException`, status se ne mijenja | P3: 1→3→4→26 |
+| **TC-03** | `PrihvatiPonudu_NepostojeciOglas_BacaKeyNotFoundException` | oglas ne postoji | `KeyNotFoundException`, ništa se ne sprema | P4: 1→3→5→6→26 |
+| **TC-04** | `PrihvatiPonudu_NeaktivanOglas_BacaInvalidOperationException` | oglas `Neaktivan` | `InvalidOperationException`, prijava ostaje na čekanju | P5: 1→3→5→7→8→26 |
+| **TC-05** | `PrihvatiPonudu_NeispravanBrojIzvrsilaca_BacaInvalidOperationException` | `BrojIzvrsilaca` = 0 / −1 | `InvalidOperationException` | P6: 1→3→5→7→9→10→26 |
+| **TC-06** | `PrihvatiPonudu_SamoOdabranaIDvaMjesta_OglasOstajeAktivan` | 2 mjesta, prijave: [odabrana] | `false`, prijava prihvaćena, oglas aktivan | P1: 1→3→5→7→9→11→[12→13→14]→12→17→19→23→25→26 |
+| **TC-07** | `PrihvatiPonudu_PraznaListaPrijava_OglasOstajeAktivan` | 1 mjesto, prijave: [] | `false`, oglas aktivan | P7: 1→3→5→7→9→11→12→17→19→23→25→26 |
+| **TC-08** | `PrihvatiPonudu_OdbijenaPrijavaUListi_NeBrojiSeINeMijenja` | 2 mjesta, prijave: [odbijena] | `false`, odbijena se ne mijenja | P8: …→11→[12→13→15]→12→17→19→23→25→26 |
+| **TC-09** | `PrihvatiPonudu_NaCekanjuManjeNegoMjesta_NikogNeOdbija` | 2 mjesta, prijave: [na čekanju] | `false`, prijava ostaje na čekanju | P9: …→11→[12→13→15→16]→12→17→19→23→25→26 |
+| **TC-10** | `PrihvatiPonudu_ZadnjeSlobodnoMjesto_ZatvaraOglas` | 1 mjesto, prijave: [odabrana] | `true`, oglas `Neaktivan` | P10: …→11→[12→13→14]→12→17→19→23→24→26 |
+| **TC-11** | `PrihvatiPonudu_VisePrihvacenihNegoMjesta_PreostalaMjestaNisuNegativna` | 1 mjesto, prijave: [odabrana, ranije prihvaćena] | `true`, oglas `Neaktivan` | P11: …→11→[12→13→14]×2→12→17→18→19→23→24→26 |
+| **TC-12** | `PrihvatiPonudu_ViseNaCekanjuNegoMjesta_OdbijaNajkasnijuPrijavu` | 2 mjesta, prijave: [odabrana, ranija i kasnija na čekanju] | `false`, kasnija odbijena, ranija čeka | P12: …→11→[12→13→14]→[12→13→15→16]×2→12→17→19→20→[21→22]→21→23→25→26 |
+| **TC-13** | `PrihvatiPonudu_ImaSlobodnihMjesta_OstavljaOglasAktivnim` | 2 mjesta, prijave: [odabrana, na čekanju] | `false`, druga prijava ostaje na čekanju | Loop: 2 prolaza (13 = T i F); odluka 19 = F |
+| **TC-14** | `PrihvatiPonudu_PopunjenOglas_OdbijaPrijaveNaCekanju` | 2 mjesta, prijave: [odabrana, ranije prihvaćena, na čekanju] | prijava na čekanju odbijena | Branch: 19 = T i 23 = T u istom pozivu; loop: 3 prolaza |
+| **TC-15** | `PrihvatiPonudu_PopunjenOglas_ZatvaraOglas` | 2 mjesta, prijave: [odabrana, ranije prihvaćena] | `true`, oglas `Neaktivan` | Branch: 23 = T bez viška |
+| **TC-16** | `PrihvatiPonudu_ZadnjeMjestoIDvijeNaCekanju_OdbijaObje` | 1 mjesto, prijave: [odabrana, 2 na čekanju] | `true`, obje odbijene | Loop: petlja odbijanja 2 prolaza |
+| **TC-17** | `PrihvatiPonudu_DevetNaCekanjuICetiriMjesta_OdbijaPetNajkasnijih` | 5 mjesta, prijave: [odabrana, 9 na čekanju] | `false`, 5 najkasnijih odbijeno, 4 čekaju | Loop: m prolaza (10 i 5); data flow `visak` → `Take(visak)` |
 
 ### 2.3. Dokaz izvršavanja i pokrivenosti
- **Screenshot Test Runner-a i Code Coverage alata:**
-  `(slika)`
+
+**Screenshot Test Runner-a i Code Coverage alata:**
+![Testovi](./dodatak-izvjestaju/Amina_Bukvic/testovi-passed.png)
+![Pokrivenost](./dodatak-izvjestaju/Amina_Bukvic/pokrivenost.png)
+![Pokrivenost koda](./dodatak-izvjestaju/Amina_Bukvic/pokrivenost-kod.png)
+![Pokrivenost koda 2](./dodatak-izvjestaju/Amina_Bukvic/pokrivenost-kod-2.png)
+
+Svih 1356 testova prolazi, a `PrihvatiPonudu` ima 100% pokrivenost linija i grana. Coverage alat prikazuje CC 24 umjesto 13 jer broji grane u kompajliranom kodu, gdje async state machine dodaje grane za svaki `await`; Crap Score jednak CC potvrđuje potpunu pokrivenost.
 
 ---
 
