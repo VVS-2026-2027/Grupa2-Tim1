@@ -841,8 +841,7 @@ namespace PopravkaBa.Web.Controllers
             {
                 foreach (var p in oglas.Ponude)
                 {
-                    var username = p.Izvrsilac?.UserName ?? (await _userManager.FindByIdAsync(p.IzvrsilacID))?.UserName ?? p.IzvrsilacID;
-                    ponudeDto.Add(MapirajPonudu(p, username, prosjecnaCijenaKategorije));
+                    ponudeDto.Add(MapirajPonudu(p, await DajUsernameIzvrsioca(p), prosjecnaCijenaKategorije));
 
                     if (p.IzvrsilacID == trenutniKorisnikId)
                         vecApplicirao = true;
@@ -885,6 +884,10 @@ namespace PopravkaBa.Web.Controllers
             }
             return View(vm);
         }
+
+        // Lazy evaluacija: korisnik se traži preko UserManager-a samo ako izvršilac nije učitan sa username-om
+        private async ValueTask<string> DajUsernameIzvrsioca(PonudaUsluge p) =>
+            p.Izvrsilac?.UserName ?? (await _userManager.FindByIdAsync(p.IzvrsilacID))?.UserName ?? p.IzvrsilacID;
 
         // Mapiranje ponude u DTO, sa razlikom cijene od prosjeka kategorije
         private static PonudaDto MapirajPonudu(PonudaUsluge p, string username, decimal? prosjecnaCijenaKategorije) => new()
