@@ -209,7 +209,7 @@ Sve četiri verzije prolaze istih 19 white-box test slučajeva (76 izvršavanja)
 
 ## 4. Refaktoring
 
-**Finalni Git commit hash (nakon refaktoringa):** `[unijeti hash]`
+**Finalni Git commit hash (nakon refaktoringa):** `43e1c1d`
 
 Refaktorisana je posljednja tuning verzija, `PrihvatiPonudu4`. Tuning tehnike su zadržane: jedan prolaz kroz prijave (jamming), provjera statusa `NaCekanju` prva i status pročitan jednom u lokalnu varijablu, samo su premješteni u pomoćnu metodu `RazvrstajPrijave`.
 
@@ -229,22 +229,24 @@ Refaktorisana je posljednja tuning verzija, `PrihvatiPonudu4`. Tuning tehnike su
 
 | Metrika (Code Metrics) | Poslije Code Tuninga (Faza 3) | Poslije Refaktoringa (Faza 4) | Promjena ($\Delta$) |
 | :--- | :---: | :---: | :---: |
-| **Ciklomatska kompleksnost ($V(G)$)** | `13` | `[broj]` | `[Δ]` |
-| **Broj linija koda (LOC)** | `28` | `[broj]` | `[Δ]` |
-| **Indeks održavanja (MI)** | `46` | `[broj]` | `[Δ]` |
+| **Ciklomatska kompleksnost ($V(G)$)** | `13` | `2` | `-11` |
+| **Broj linija koda (LOC)** | `28` | `14` | `-14` |
+| **Indeks održavanja (MI)** | `46` | `56` | `+10` |
 
 Vrijednosti se odnose na metodu `PrihvatiPonudu4` (LOC = Lines of Executable Code). Složenost je izdvajanjem raspoređena na pomoćne metode:
 
 | Pomoćna metoda | CC | MI | LOC |
 | :--- | :-: | :-: | :-: |
-| `DajPrijavuNaCekanju` | `[ ]` | `[ ]` | `[ ]` |
-| `DajOglasZaPrihvatanje` | `[ ]` | `[ ]` | `[ ]` |
-| `RazvrstajPrijave` | `[ ]` | `[ ]` | `[ ]` |
-| `OdbijNajkasnijePrijave` | `[ ]` | `[ ]` | `[ ]` |
+| `DajPrijavuNaCekanju` | 3 | 76 | 3 |
+| `DajOglasZaPrihvatanje` | 4 | 71 | 4 |
+| `RazvrstajPrijave` | 4 | 67 | 7 |
+| `OdbijNajkasnijePrijave` | 3 | 68 | 6 |
+
+Zbir CC svih pet metoda je 16, odnosno 3 više nego prije refaktoringa (13): svaka od četiri nove metode u formuli dobija svoju početnu jedinicu (+4), a `Math.Max` je uklonio jednu odluku (−1). Class Coupling metode `PrihvatiPonudu4` pao je sa 16 na 11.
 
 **Screenshot finalnog stanja Code Metrics alata:**
 ![Code Metrics refaktoring](./dodatak-izvjestaju/Amina_Bukvic/code-metrics-refaktoring.png)
 
 ### 4.3. Zaključak o refaktoringu
 
-**Kratka analiza (maksimalno 3 rečenice):** `[popuniti kad se vide vrijednosti iz VS]`
+**Kratka analiza (maksimalno 3 rečenice):** Refaktoring je smanjio CC metode `PrihvatiPonudu4` sa 13 na 2 i broj izvršnih linija sa 28 na 14, a MI je porastao sa 46 na 56, jer metoda sada samo opisuje tok prihvatanja i poziva dobro imenovane pomoćne metode, dok su jedan prolaz kroz prijave i redoslijed provjera iz tuninga zadržani. Logika nije nestala nego je raspoređena: nijedna pomoćna metoda nema CC veći od 4 ni MI manji od 67, pa se svaka može zasebno razumjeti i testirati. Svih 19 white-box test slučajeva prolazi i nad refaktorisanom verzijom, što potvrđuje da se ponašanje metode nije promijenilo.
