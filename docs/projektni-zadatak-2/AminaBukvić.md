@@ -209,26 +209,42 @@ Sve četiri verzije prolaze istih 19 white-box test slučajeva (76 izvršavanja)
 
 ## 4. Refaktoring
 
- **Finalni Git commit hash (nakon refaktoringa):** `[unijeti hash]`
+**Finalni Git commit hash (nakon refaktoringa):** `[unijeti hash]`
+
+Refaktorisana je posljednja tuning verzija, `PrihvatiPonudu4`. Tuning tehnike su zadržane: jedan prolaz kroz prijave (jamming), provjera statusa `NaCekanju` prva i status pročitan jednom u lokalnu varijablu, samo su premješteni u pomoćnu metodu `RazvrstajPrijave`.
 
 ### 4.1. Pregled refaktoring koraka po checklisti
 
 | Redni br. | Naziv refaktoring tehnike | Stavka iz checkliste (Predavanje 8-1) | Kratki opis promjene u kodu |
 | :---: | :--- | :--- | :--- |
-| **1.** | `[npr. Extract Method]` | `[npr. Stavka 4 - Preduga metoda]` | `[Izdvojen blok za validaciju u zasebnu metodu]` |
-| **2.** | `[npr. Replace Magic Number]` | `[npr. Stavka 12 - Magični brojevi]` | `[Uvedene konstante za koeficijente]` |
-| **3.** | `[...]` | `[...]` | `[...]` |
+| **1.** | `Extract Method` | `Stavka 21 – Extract a routine` | `Dohvatanje prijave i provjere da postoji i da je na čekanju izdvojeni su u DajPrijavuNaCekanju.` |
+| **2.** | `Extract Method` | `Stavka 21 – Extract a routine` | `Dohvatanje oglasa i provjere da postoji, da je aktivan i da ima ispravan broj izvršilaca izdvojeni su u DajOglasZaPrihvatanje.` |
+| **3.** | `Extract Method` | `Stavka 21 – Extract a routine` | `Petlja koja broji prihvaćene i skuplja prijave na čekanju izdvojena je u RazvrstajPrijave, koja vraća oba rezultata kao tuple.` |
+| **4.** | `Extract Method` | `Stavka 21 – Extract a routine` | `Sortiranje i petlja odbijanja najkasnijih prijava izdvojeni su u OdbijNajkasnijePrijave.` |
+| **5.** | `Rani izlaz iz metode` | `Stavka 18 – Return as soon as you know the answer instead of assigning a return value within nested if-then-else statements` | `OdbijNajkasnijePrijave odmah izlazi kada nema viška (if (brojZaOdbijanje <= 0) return;), umjesto da je cijelo odbijanje ugniježđeno u if (visak > 0).` |
+| **6.** | `Zamjena izraza metodom` | `Stavka 4 – Replace an expression with a routine` | `Uslov if (preostalaMjesta < 0) preostalaMjesta = 0; zamijenjen je pozivom Math.Max(0, BrojIzvrsilaca - prihvacene).` |
+| **7.** | `Posredna varijabla` | `Stavka 5 – Introduce an intermediate variable` | `Uvedena je varijabla oglasPopunjen, koja se koristi i za odluku o zatvaranju oglasa i kao povratna vrijednost, pa nestaju dva return iskaza (true / false).` |
 
 ### 4.2. Poređenje metrika (Poslije tuninga vs. Poslije refaktoringa)
 
 | Metrika (Code Metrics) | Poslije Code Tuninga (Faza 3) | Poslije Refaktoringa (Faza 4) | Promjena ($\Delta$) |
 | :--- | :---: | :---: | :---: |
-| **Ciklomatska kompleksnost ($V(G)$)** | `[broj]` | `[broj]` | `[npr. -4]` |
-| **Broj linija koda (LOC)** | `[broj]` | `[broj]` | `[npr. -12]` |
-| **Indeks održavanja (MI)** | `[broj]` | `[broj]` | `[npr. +15]` |
+| **Ciklomatska kompleksnost ($V(G)$)** | `13` | `[broj]` | `[Δ]` |
+| **Broj linija koda (LOC)** | `28` | `[broj]` | `[Δ]` |
+| **Indeks održavanja (MI)** | `46` | `[broj]` | `[Δ]` |
 
- **Screenshot finalnog stanja Code Metrics alata:**
-  `(slika)`
+Vrijednosti se odnose na metodu `PrihvatiPonudu4` (LOC = Lines of Executable Code). Složenost je izdvajanjem raspoređena na pomoćne metode:
+
+| Pomoćna metoda | CC | MI | LOC |
+| :--- | :-: | :-: | :-: |
+| `DajPrijavuNaCekanju` | `[ ]` | `[ ]` | `[ ]` |
+| `DajOglasZaPrihvatanje` | `[ ]` | `[ ]` | `[ ]` |
+| `RazvrstajPrijave` | `[ ]` | `[ ]` | `[ ]` |
+| `OdbijNajkasnijePrijave` | `[ ]` | `[ ]` | `[ ]` |
+
+**Screenshot finalnog stanja Code Metrics alata:**
+![Code Metrics refaktoring](./dodatak-izvjestaju/Amina_Bukvic/code-metrics-refaktoring.png)
 
 ### 4.3. Zaključak o refaktoringu
- **Kratka analiza (maksimalno 3 rečenice):** `[Kako je refaktoring utjecao na čitljivost i metrike?]`
+
+**Kratka analiza (maksimalno 3 rečenice):** `[popuniti kad se vide vrijednosti iz VS]`
