@@ -314,5 +314,89 @@ namespace PopravkaBa.Application.Services.Implementation
                 URL = slika.URL
             };
         }
+
+        // Refaktorisana verzija (polazi od DajPrikazSlike4)
+        public async Task<PrikazPortfolioSlikeDto> DajPrikazSlike5(string izvrsilacID, int slikaID)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(izvrsilacID);
+
+            if (slikaID <= 0)
+                throw new ArgumentOutOfRangeException(nameof(slikaID), "slikaID mora biti veći od 0.");
+
+            var slike = await DajSortiraneSlike(izvrsilacID);
+            var indeks = NadjiIndeks(slike, slikaID);
+            var slika = slike[indeks];
+
+            if (string.IsNullOrEmpty(slika.URL))
+                throw new KeyNotFoundException($"Slika {slikaID} nema URL.");
+
+            var (ukupno, pozicija, brojSaOpisom) = Prebroji(slike, slikaID);
+
+            return new PrikazPortfolioSlikeDto
+            {
+                SlikaID = slika.PortfolioSlikaID,
+                NarednaSlikaID = NadjiSusjednu(slike, indeks, 1),
+                PrethodnaSlikaID = NadjiSusjednu(slike, indeks, -1),
+                TrenutnaPozicija = pozicija,
+                UkupanPortfolio = ukupno,
+                BrojSlikaSaOpisom = brojSaOpisom,
+                Opis = slika.Opis,
+                URL = slika.URL
+            };
+        }
+
+        private async Task<List<PortfolioSlika>> DajSortiraneSlike(string izvrsilacID)
+        {
+            var izvrsilac = await _izvrsilacRepository.DajProfilPoIdAsync(izvrsilacID)
+                ?? throw new KeyNotFoundException($"Majstor {izvrsilacID} ne postoji.");
+            var slike = (izvrsilac.SlikePortfolija ?? new List<PortfolioSlika>())
+                .OrderBy(s => s.PortfolioSlikaID).ToList();
+
+            if (slike.Count == 0)
+                throw new KeyNotFoundException($"Portfolio majstora {izvrsilacID} je prazan.");
+
+            return slike;
+        }
+
+        private static int NadjiIndeks(List<PortfolioSlika> slike, int slikaID)
+        {
+            var brojSlika = slike.Count;
+            for (int j = 0; j < brojSlika; j++)
+            {
+                if (slike[j].PortfolioSlikaID == slikaID)
+                    return j;
+            }
+
+            throw new KeyNotFoundException($"Slika {slikaID} nije u portfoliju traženog majstora.");
+        }
+
+        private static (int Ukupno, int Pozicija, int SaOpisom) Prebroji(List<PortfolioSlika> slike, int slikaID)
+        {
+            int ukupno = 0, pozicija = 0, saOpisom = 0;
+            var brojSlika = slike.Count;
+            for (int j = 0; j < brojSlika; j++)
+            {
+                var trenutna = slike[j];
+                if (string.IsNullOrEmpty(trenutna.URL)) continue;
+                ukupno++;
+                if (trenutna.PortfolioSlikaID <= slikaID) pozicija++;
+                if (!string.IsNullOrWhiteSpace(trenutna.Opis)) saOpisom++;
+            }
+
+            return (ukupno, pozicija, saOpisom);
+        }
+
+        private static int? NadjiSusjednu(List<PortfolioSlika> slike, int indeks, int smjer)
+        {
+            var brojSlika = slike.Count;
+            for (int k = 1; k < brojSlika; k++)
+            {
+                var kandidat = slike[(indeks + smjer * k + brojSlika) % brojSlika];
+                if (!string.IsNullOrEmpty(kandidat.URL))
+                    return kandidat.PortfolioSlikaID;
+            }
+
+            return null;
+        }
     }
 }
