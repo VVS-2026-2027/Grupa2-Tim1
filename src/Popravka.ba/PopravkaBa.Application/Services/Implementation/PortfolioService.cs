@@ -31,11 +31,28 @@ namespace PopravkaBa.Application.Services.Implementation
 
             var i = -1;
             for (int j = 0; j < slike.Count; j++)
+            {
                 if (slike[j].PortfolioSlikaID == slikaID)
                     i = j;
+            }
 
-            if (i < 0) throw new KeyNotFoundException($"Slika {slikaID} nije u portfoliju traženog majstora.");
+            if (i < 0)
+                throw new KeyNotFoundException($"Slika {slikaID} nije u portfoliju traženog majstora.");
             var slika = slike[i];
+
+            if (string.IsNullOrEmpty(slika.URL))
+                throw new KeyNotFoundException($"Slika {slikaID} nema URL.");
+
+            var ukupno = 0;
+            var pozicija = 0;
+            var brojSaOpisom = 0;
+            for (int j = 0; j < slike.Count; j++)
+            {
+                if (string.IsNullOrEmpty(slike[j].URL)) continue;
+                ukupno++;
+                if (slike[j].PortfolioSlikaID <= slikaID) pozicija++;
+                if (!string.IsNullOrWhiteSpace(slike[j].Opis)) brojSaOpisom++;
+            }
 
             int? prethodna = null, naredna = null;
 
@@ -55,17 +72,13 @@ namespace PopravkaBa.Application.Services.Implementation
                 break;
             }
 
-            var brojSaOpisom = 0;
-            foreach (var s in slike)
-                if (!string.IsNullOrWhiteSpace(s.Opis)) brojSaOpisom++;
-
             return new PrikazPortfolioSlikeDto
             {
                 SlikaID = slika.PortfolioSlikaID,
                 NarednaSlikaID = naredna,
                 PrethodnaSlikaID = prethodna,
-                TrenutnaPozicija = i + 1,
-                UkupanPortfolio = slike.Count,
+                TrenutnaPozicija = pozicija,
+                UkupanPortfolio = ukupno,
                 BrojSlikaSaOpisom = brojSaOpisom,
                 Opis = slika.Opis,
                 URL = slika.URL
