@@ -11,11 +11,14 @@ namespace PopravkaBa.Tests
         public const string Id = "majstor-1";
 
         // Nakon svake nove verzije dodati njen broj ovdje i granu u Pozovi.
-        public static IEnumerable<object[]> Verzije => new[] { new object[] { 1 } };
-
+        public static IEnumerable<object[]> Verzije => new[] { new object[] { 1 }, new object[] { 2 } };
         public static Task<PrikazPortfolioSlikeDto> Pozovi(PortfolioService s, int verzija, string id, int slikaID)
-            => s.DajPrikazSlike(id, slikaID);
-
+     => verzija switch
+     {
+         1 => s.DajPrikazSlike(id, slikaID),
+         2 => s.DajPrikazSlike2(id, slikaID),
+         _ => throw new ArgumentOutOfRangeException(nameof(verzija))
+     };
         public static PortfolioSlika Slika(int id, bool url = true, string? opis = null) =>
             new PortfolioSlika { PortfolioSlikaID = id, URL = url ? $"/slike/{id}.jpg" : "", Opis = opis };
 

@@ -84,5 +84,80 @@ namespace PopravkaBa.Application.Services.Implementation
                 URL = slika.URL
             };
         }
+
+        // Code tuning 1: prekid petlje pretrage čim je slika nađena (break).
+        public async Task<PrikazPortfolioSlikeDto> DajPrikazSlike2(string izvrsilacID, int slikaID)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(izvrsilacID);
+
+            if (slikaID <= 0)
+                throw new ArgumentOutOfRangeException(nameof(slikaID), "slikaID mora biti veći od 0.");
+
+            var izvrsilac = await _izvrsilacRepository.DajProfilPoIdAsync(izvrsilacID)
+                ?? throw new KeyNotFoundException($"Majstor {izvrsilacID} ne postoji.");
+            var slike = (izvrsilac.SlikePortfolija ?? new List<PortfolioSlika>())
+                .OrderBy(s => s.PortfolioSlikaID).ToList();
+
+            if (slike.Count == 0)
+                throw new KeyNotFoundException($"Portfolio majstora {izvrsilacID} je prazan.");
+
+            var i = -1;
+            for (int j = 0; j < slike.Count; j++)
+            {
+                if (slike[j].PortfolioSlikaID == slikaID)
+                {
+                    i = j;
+                    break;
+                }
+            }
+
+            if (i < 0)
+                throw new KeyNotFoundException($"Slika {slikaID} nije u portfoliju traženog majstora.");
+            var slika = slike[i];
+
+            if (string.IsNullOrEmpty(slika.URL))
+                throw new KeyNotFoundException($"Slika {slikaID} nema URL.");
+
+            var ukupno = 0;
+            var pozicija = 0;
+            var brojSaOpisom = 0;
+            for (int j = 0; j < slike.Count; j++)
+            {
+                if (string.IsNullOrEmpty(slike[j].URL)) continue;
+                ukupno++;
+                if (slike[j].PortfolioSlikaID <= slikaID) pozicija++;
+                if (!string.IsNullOrWhiteSpace(slike[j].Opis)) brojSaOpisom++;
+            }
+
+            int? prethodna = null, naredna = null;
+
+            for (int k = 1; k < slike.Count; k++)
+            {
+                var kandidat = slike[(i - k + slike.Count) % slike.Count];
+                if (string.IsNullOrEmpty(kandidat.URL)) continue;
+                prethodna = kandidat.PortfolioSlikaID;
+                break;
+            }
+
+            for (int k = 1; k < slike.Count; k++)
+            {
+                var kandidat = slike[(i + k) % slike.Count];
+                if (string.IsNullOrEmpty(kandidat.URL)) continue;
+                naredna = kandidat.PortfolioSlikaID;
+                break;
+            }
+
+            return new PrikazPortfolioSlikeDto
+            {
+                SlikaID = slika.PortfolioSlikaID,
+                NarednaSlikaID = naredna,
+                PrethodnaSlikaID = prethodna,
+                TrenutnaPozicija = pozicija,
+                UkupanPortfolio = ukupno,
+                BrojSlikaSaOpisom = brojSaOpisom,
+                Opis = slika.Opis,
+                URL = slika.URL
+            };
+        }
     }
 }
