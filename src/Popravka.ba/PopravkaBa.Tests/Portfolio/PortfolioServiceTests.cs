@@ -81,7 +81,7 @@ public class PortfolioServiceTests
 
     [TestMethod]
     [Owner("Aid Mustafić")]
-    public async Task DajPrikazSlike_JednaSlika_StrelicePokazujuNaSebe()
+    public async Task DajPrikazSlike_JednaSlika_SusjediSuNull()
     {
         // Arrange
         _izvrsilacRepository.StubMajstorSaSlikama(10);
@@ -90,8 +90,8 @@ public class PortfolioServiceTests
         var dto = await _portfolioService.DajPrikazSlike("m1", 10);
 
         // Assert
-        Assert.AreEqual(10, dto.NarednaSlikaID);
-        Assert.AreEqual(10, dto.PrethodnaSlikaID);
+        Assert.IsNull(dto.NarednaSlikaID);
+        Assert.IsNull(dto.PrethodnaSlikaID);
     }
 
     [TestMethod]
