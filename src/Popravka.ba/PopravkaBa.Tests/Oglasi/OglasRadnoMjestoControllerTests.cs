@@ -49,6 +49,14 @@ public class OglasRadnoMjestoControllerTests
     private async Task<OglasRadnoMjestoDetaljiViewModel> Detalji(int id) =>
         (OglasRadnoMjestoDetaljiViewModel)((ViewResult)await _kontroler.Detalji(id)).Model!;
 
+    private Task<IActionResult> PozoviDetalji(int verzija, int id) => verzija switch
+    {
+        1 => _kontroler.Detalji(id),
+        2 => _kontroler.Detalji2(id),
+        3 => _kontroler.Detalji3(id),
+        _ => _kontroler.Detalji4(id)
+    };
+
     private static PrijavaRadnoMjesto Prijava(int id, string majstorId, Majstor? majstor = null) => new()
     {
         ID = id, OglasID = 1, MajstorID = majstorId, Majstor = majstor!, StatusPrijave = Status.NaCekanju,
@@ -591,6 +599,73 @@ public class OglasRadnoMjestoControllerTests
         Assert.IsFalse(vm.JeVlasnik);
         Assert.IsFalse(vm.VecApplicirao);
         Assert.AreEqual(0, vm.Prijave.Count);
+    }
+
+    [TestMethod]
+    [DataRow(1)]
+    [DataRow(2)]
+    [DataRow(3)]
+    [DataRow(4)]
+    public async Task Detalji_SveVerzije_VracaIFunkcionalnoIstiRezultat(int verzija)
+    {
+        // Provjera ispravnosti code tuning verzija: sve verzije daju iste vrijednosti za isti ulaz.
+        // Arrange
+        var oglas = OglasRadnoMjesto(1);
+        oglas.Mjesto = new Mjesto { Naziv = "Sarajevo" };
+        oglas.VlasnikOglasa = new ApplicationUser { Ime = "Firma", Prezime = "Test", Slika = "/firma.png" };
+        oglas.Kategorije = new List<OglasKategorija>
+        {
+            new() { Kategorija = new Kategorija { Naziv = "Elektro" } },
+            new() { Kategorija = new Kategorija { Naziv = "" } },
+            new() { Kategorija = null! }
+        };
+        var majstor1 = new Majstor
+        {
+            Id = "m1", Ime = "Mujo", Prezime = "Mujić", Slika = "/m1.png",
+            ProsjecnaOcjena = 4m, BrojRecenzija = 2,
+            Kategorije = new List<IzvrsilacKategorija>
+            {
+                new() { Kategorija = new Kategorija { Naziv = "Vodoinstalater" } }
+            }
+        };
+        var majstor2 = new Majstor { Id = "m2", Ime = "Haso", Prezime = "Hasić", ProsjecnaOcjena = 5m, BrojRecenzija = 1 };
+        var prva = Prijava(1, "m1", majstor1);
+        prva.StatusPrijave = Status.Prihvaceno;
+        var druga = Prijava(2, "m2", majstor2);
+        druga.StatusPrijave = Status.Prihvaceno;
+        var treca = Prijava(3, "m3");
+        treca.StatusPrijave = Status.Odbijeno;
+        oglas.Prijave = new List<PrijavaRadnoMjesto> { prva, druga, treca };
+        oglas.BrojIzvrsilaca = 3;
+        PostojiOglas(oglas);
+        _userManager.Setup(m => m.FindByIdAsync(VlasnikId)).ReturnsAsync(new ApplicationUser { UserName = "firma" });
+        _userManager.Setup(m => m.FindByIdAsync("m1")).ReturnsAsync(majstor1);
+        _userManager.Setup(m => m.FindByIdAsync("m2")).ReturnsAsync(majstor2);
+        TestHelpers.PrijaviKorisnika(_kontroler, "m1", "Majstor");
+
+        // Act
+        var rezultat = await PozoviDetalji(verzija, 1);
+
+        // Assert
+        var vm = (OglasRadnoMjestoDetaljiViewModel)Assert.IsInstanceOfType<ViewResult>(rezultat).Model!;
+        Assert.AreEqual(2, vm.BrojPrihvacenihPrijava);
+        Assert.AreEqual(0, vm.BrojNaCekanjuPrijava);
+        Assert.AreEqual(1, vm.BrojOdbijenihPrijava);
+        Assert.AreEqual(3m, vm.ProsjecnaOcjenaPrijavljenih);
+        Assert.AreEqual(1, vm.PreostalaMjesta);
+        Assert.AreEqual(1500m, vm.ProsjecanPrihod);
+        Assert.AreEqual(3, vm.Prijave.Count);
+        Assert.AreEqual("Vodoinstalater", vm.Prijave.Single(p => p.PrijavaId == 1).MajstorKategorija);
+        Assert.AreEqual(1, vm.Prijave.Single(p => p.PrijavaId == 2).BrojRecenzija);
+        Assert.AreEqual("—", vm.Prijave.Single(p => p.PrijavaId == 3).MajstorIme);
+        CollectionAssert.AreEqual(new[] { "Elektro" }, vm.Kategorije);
+        Assert.AreEqual("Sarajevo", vm.Lokacija);
+        Assert.AreEqual("firma", vm.VlasnikUsername);
+        Assert.AreEqual("Firma Test", vm.VlasnikDisplayName);
+        Assert.AreEqual("/firma.png", vm.VlasnikSlika);
+        Assert.IsFalse(vm.JeVlasnik);
+        Assert.IsTrue(vm.MozeApplicirati);
+        Assert.IsTrue(vm.VecApplicirao);
     }
 
     // ---------- ObjaviOglas ----------
