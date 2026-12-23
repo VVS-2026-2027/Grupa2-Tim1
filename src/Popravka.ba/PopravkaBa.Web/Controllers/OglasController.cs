@@ -606,8 +606,11 @@ namespace PopravkaBa.Web.Controllers
             return View(vm);
         }
 
-        // Code tuning, tehnika 3 (unaprijed izračunati kapacitet i minimizacija alokacija):
-        // lista DTO-a se alocira sa poznatim kapacitetom, a Kategorije se grade jednim prolazom bez LINQ međukoraka.
+        // Refactoring nakon code tuninga:
+        // Stavka 21 (Extract a routine): Detalji4 samo orkestrira; obrada prijava, kategorije i VM su izdvojeni.
+        // Stavka 30 (Pass a whole object): ObradaPrijava se vraća kao record struct i prosljeđuje NapraviViewModel-u.
+        // Stavka 15 (boolean function): JeVlasnikOglasa i MozeAppliciratiNaOglas.
+        // Stavka 50 (Hide routines): sve pomoćne metode su private.
         [NonAction]
         public async Task<IActionResult> Detalji4(int id)
         {
@@ -616,7 +619,15 @@ namespace PopravkaBa.Web.Controllers
 
             var trenutniKorisnikId = _userManager.GetUserId(User);
             var vlasnik = await _userManager.FindByIdAsync(oglas.VlasnikOglasaID);
+            var obrada = await ObradiPrijaveAsync(oglas, trenutniKorisnikId);
+            var kategorije = NapraviKategorije(oglas.Kategorije);
 
+            var vm = NapraviViewModel(oglas, vlasnik, trenutniKorisnikId, obrada, kategorije);
+            return View(vm);
+        }
+
+        private async Task<ObradaPrijava> ObradiPrijaveAsync(OglasRadnoMjesto oglas, string? trenutniKorisnikId)
+        {
             var brojPrihvacenih = 0;
             var brojNaCekanju = 0;
             var brojOdbijenih = 0;
@@ -626,11 +637,11 @@ namespace PopravkaBa.Web.Controllers
             var prijaveDto = new List<PrijavaDto>(oglas.Prijave?.Count ?? 0);
             if (oglas.Prijave != null)
             {
-                foreach (var p in oglas.Prijave)
+                foreach (var prijava in oglas.Prijave)
                 {
-                    var majstor = p.Majstor;
-                    var majstorId = p.MajstorID;
-                    var statusPrijave = p.StatusPrijave;
+                    var majstor = prijava.Majstor;
+                    var majstorId = prijava.MajstorID;
+                    var statusPrijave = prijava.StatusPrijave;
 
                     switch (statusPrijave)
                     {
@@ -654,7 +665,7 @@ namespace PopravkaBa.Web.Controllers
 
                     prijaveDto.Add(new PrijavaDto
                     {
-                        PrijavaId = p.ID,
+                        PrijavaId = prijava.ID,
                         MajstorId = majstorId,
                         MajstorUsername = majstorUser?.UserName ?? majstorId,
                         MajstorIme = majstor?.DisplayName ?? "—",
@@ -662,7 +673,7 @@ namespace PopravkaBa.Web.Controllers
                         MajstorKategorija = majstor?.Kategorije?.FirstOrDefault()?.Kategorija?.Naziv,
                         ProsjecnaOcjena = prosjecnaOcjena,
                         BrojRecenzija = majstor?.BrojRecenzija ?? 0,
-                        VrijemePrijave = p.VrijemePrijave,
+                        VrijemePrijave = prijava.VrijemePrijave,
                         StatusPrijave = statusPrijave
                     });
                 }
@@ -670,20 +681,38 @@ namespace PopravkaBa.Web.Controllers
 
             var brojPrijava = oglas.Prijave?.Count ?? 0;
             var prosjecnaOcjenaPrijavljenih = brojPrijava > 0 ? zbirOcjena / brojPrijava : 0m;
-            var preostalaMjesta = Math.Max(0, oglas.BrojIzvrsilaca - brojPrihvacenih);
-            var prosjecanPrihod = (oglas.MinPrihod + oglas.MaxPrihod) / 2m;
 
-            var kategorije = new List<string>(oglas.Kategorije?.Count() ?? 0);
-            if (oglas.Kategorije != null)
+            return new ObradaPrijava(
+                prijaveDto,
+                brojPrihvacenih,
+                brojNaCekanju,
+                brojOdbijenih,
+                prosjecnaOcjenaPrijavljenih,
+                vecApplicirao);
+        }
+
+        private static List<string> NapraviKategorije(IEnumerable<OglasKategorija>? kategorije)
+        {
+            var rezultat = new List<string>(kategorije?.Count() ?? 0);
+            if (kategorije != null)
             {
-                foreach (var k in oglas.Kategorije)
+                foreach (var kategorija in kategorije)
                 {
-                    var naziv = k.Kategorija?.Naziv ?? "";
-                    if (naziv != "") kategorije.Add(naziv);
+                    var naziv = kategorija.Kategorija?.Naziv ?? "";
+                    if (naziv != "") rezultat.Add(naziv);
                 }
             }
+            return rezultat;
+        }
 
-            var vm = new OglasRadnoMjestoDetaljiViewModel
+        private OglasRadnoMjestoDetaljiViewModel NapraviViewModel(
+            OglasRadnoMjesto oglas,
+            ApplicationUser? vlasnik,
+            string? trenutniKorisnikId,
+            ObradaPrijava obrada,
+            List<string> kategorije)
+        {
+            return new OglasRadnoMjestoDetaljiViewModel
             {
                 OglasId = oglas.OglasID,
                 Naslov = oglas.Naslov,
@@ -704,22 +733,34 @@ namespace PopravkaBa.Web.Controllers
                 VlasnikUsername = vlasnik?.UserName ?? oglas.VlasnikOglasaID,
                 VlasnikDisplayName = oglas.VlasnikOglasa?.DisplayName ?? "—",
                 VlasnikSlika = oglas.VlasnikOglasa?.Slika,
-                Prijave = prijaveDto,
-                BrojPrihvacenihPrijava = brojPrihvacenih,
-                BrojNaCekanjuPrijava = brojNaCekanju,
-                BrojOdbijenihPrijava = brojOdbijenih,
-                ProsjecnaOcjenaPrijavljenih = prosjecnaOcjenaPrijavljenih,
-                PreostalaMjesta = preostalaMjesta,
-                ProsjecanPrihod = prosjecanPrihod,
-                JeVlasnik = trenutniKorisnikId == oglas.VlasnikOglasaID
-                                   || User.IsInRole("Administrator"),
-                MozeApplicirati = User.IsInRole("Majstor")
-                                   && trenutniKorisnikId != oglas.VlasnikOglasaID,
-                VecApplicirao = vecApplicirao
+                Prijave = obrada.Prijave,
+                BrojPrihvacenihPrijava = obrada.BrojPrihvacenih,
+                BrojNaCekanjuPrijava = obrada.BrojNaCekanju,
+                BrojOdbijenihPrijava = obrada.BrojOdbijenih,
+                ProsjecnaOcjenaPrijavljenih = obrada.ProsjecnaOcjena,
+                PreostalaMjesta = Math.Max(0, oglas.BrojIzvrsilaca - obrada.BrojPrihvacenih),
+                ProsjecanPrihod = (oglas.MinPrihod + oglas.MaxPrihod) / 2m,
+                JeVlasnik = JeVlasnikOglasa(oglas, trenutniKorisnikId),
+                MozeApplicirati = MozeAppliciratiNaOglas(oglas, trenutniKorisnikId),
+                VecApplicirao = obrada.VecApplicirao
             };
-
-            return View(vm);
         }
+
+        private bool JeVlasnikOglasa(OglasRadnoMjesto oglas, string? trenutniKorisnikId)
+            => trenutniKorisnikId == oglas.VlasnikOglasaID
+               || User.IsInRole("Administrator");
+
+        private bool MozeAppliciratiNaOglas(OglasRadnoMjesto oglas, string? trenutniKorisnikId)
+            => User.IsInRole("Majstor")
+               && trenutniKorisnikId != oglas.VlasnikOglasaID;
+
+        private readonly record struct ObradaPrijava(
+            List<PrijavaDto> Prijave,
+            int BrojPrihvacenih,
+            int BrojNaCekanju,
+            int BrojOdbijenih,
+            decimal ProsjecnaOcjena,
+            bool VecApplicirao);
 
         public async Task<IActionResult> ObjaviOglas()
         {
