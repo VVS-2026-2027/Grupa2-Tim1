@@ -1,6 +1,18 @@
-# 1. McCabe metrika i kontrolni graf
+# Izvještaj – Projektni zadatak II (Verifikacija i validacija softvera)
 
-Metoda: `OglasRadnoMjestoController.Detalji(int id)`
+Ime i prezime studenta: [Ime i prezime]
+
+Broj indeksa: [Broj indeksa]
+
+Tim / Grupa: [Tim / Grupa]
+
+Analizirana metoda: `OglasRadnoMjestoController.Detalji(int id)`
+
+## 0. Proširenje metode
+
+Nije primijenjeno — početna vrijednost V(G) = 11 je veća od 7, pa metoda nije proširivana.
+
+# 1. McCabe metrika i kontrolni graf
 
 Početni Git commit hash (baseline): `3ab43a4d1c4ed30bfe38dc6147b8eed0f2ce45c9`
 
@@ -175,7 +187,7 @@ Odabrana metoda je `OglasRadnoMjestoController.Detalji(int id)`. Metoda sadrži 
 | Statement coverage | Da | Svi izvršni iskazi su pokriveni; line coverage metode `Detalji` je 100% (80/80 linija). | `Detalji_NepostojeciOglas_VracaNotFound`, `Detalji_OglasSaPunimPodacima_MapiraVlasnikaLokacijuIKategorije`, `Detalji_PrijaveRazlicitihStatusa_RacunaStatistiku`, `Detalji_NeparanZbirPrihoda_ProsjecanPrihodZadrzavaDecimalu`, `Detalji_PrijavaSaStatusomVanTriKategorije_NeUvecavaBrojace` |
 | Branch (Decision) coverage | Da | Svi ishodi svih odluka su pokriveni; branch coverage metode `Detalji` je 100% (66/66 grana, uključujući grane `?.` i `??` koje alat broji). | Svi `Detalji_*` testovi, posebno `Detalji_PrijavaSaStatusomVanTriKategorije_NeUvecavaBrojace` (default `switch`), `Detalji_OglasSaPunimPodacima_MapiraVlasnikaLokacijuIKategorije`, `Detalji_MajstorSaNepotpunomKategorijom_PostavljaNullKategoriju`, `Detalji_OglasBezListiPrijavaIUvjeta_VracaPrazneListe` |
 | Condition coverage | Da | Dvije složene odluke: `JeVlasnik = A \|\| B` i `MozeApplicirati = A && B`; svaki uslov je bio true i false (tabela ispod). | `Detalji_KorisnikIUloga_OdredjujeDaLiJeVlasnik` (3 `DataRow` slučaja), `Detalji_UlogaKorisnika_OdredjujeMozeLiSePrijaviti` (3 `DataRow` slučaja) |
-| MC/DC coverage | Da | Za svaki uslov postoji par testova u kojem se mijenja samo taj uslov, a ishod odluke se mijenja (parovi ispod). | `Detalji_KorisnikIUloga_OdredjujeDaLiJeVlasnik`, `Detalji_UlogaKorisnika_OdredjujeMozeLiSePrijaviti` |
+| MCDC coverage | Da | Za svaki uslov postoji par testova u kojem se mijenja samo taj uslov, a ishod odluke se mijenja (parovi ispod). | `Detalji_KorisnikIUloga_OdredjujeDaLiJeVlasnik`, `Detalji_UlogaKorisnika_OdredjujeMozeLiSePrijaviti` |
 | Loop coverage | Da | `foreach` kroz `oglas.Prijave` testiran za 0, 1, 2 i m = 4 prolaza; petlja nema fiksan maksimum pa se `n−1`, `n`, `n+1` ne testiraju. | 0: `Detalji_BezPrijava_StatistikaImaPocetneVrijednosti`; 1: `Detalji_JednaPrihvacenaPrijava_BrojiPrihvacenu`; 2: `Detalji_DvijePrijaveSaDrugimStatusom_RacunaProsjek`; m = 4: `Detalji_PrijaveRazlicitihStatusa_RacunaStatistiku` |
 | Data flow coverage | Da | All-uses za varijable koje prelaze granu ili petlju (DU tabela ispod). | `Detalji_OglasSaPrijavom_MapiraPodatkeMajstora`, `Detalji_JednaPrihvacenaPrijava_BrojiPrihvacenu`, `Detalji_DvijePrijaveSaDrugimStatusom_RacunaProsjek`, `Detalji_PrijaveRazlicitihStatusa_RacunaStatistiku`, `Detalji_BezPrijava_StatistikaImaPocetneVrijednosti`, `Detalji_OglasSaPunimPodacima_MapiraVlasnikaLokacijuIKategorije`, `Detalji_NeparanZbirPrihoda_ProsjecanPrihodZadrzavaDecimalu` |
 | Path coverage | Da — bazni skup | Puna pokrivenost puteva nije moguća zbog `foreach` petlje (neograničen broj prolaza). Testiran je bazni skup od `V(G) = 11` linearno nezavisnih putanja iz sekcije 1 (tabela ispod). | P1: `Detalji_NepostojeciOglas_VracaNotFound`; P2: `Detalji_PrijaveNull_AnonimniKorisnik_SveZastaviceFalse`; P3: `Detalji_UlogaKorisnika_OdredjujeMozeLiSePrijaviti` (`k1`, `Klijent`); P4: `Detalji_JednaPrihvacenaPrijava_BrojiPrihvacenu`; P5: `Detalji_JednaPrijavaNaCekanju_BrojiNaCekanju`; P6: `Detalji_JednaOdbijenaPrijava_BrojiOdbijenu`; P7: `Detalji_PrijavaSaStatusomVanTriKategorije_NeUvecavaBrojace`; P8: `Detalji_DvijePrijaveSaDrugimStatusom_RacunaProsjek`; P9: `Detalji_OglasBezListiPrijavaIUvjeta_VracaPrazneListe`; P10: `Detalji_MajstorNijeVlasnik_PrijaveNull_MozeApplicirati`; P11: `Detalji_MajstorSePrijavio_OznacavaDaJeVecPrijavljen` |
@@ -329,26 +341,28 @@ Screenshot Code Metrics za sve verzije:
 
 ---
 
-# 4. Refactoring
+# 4. Refaktoring
+
+**Finalni Git commit hash (nakon refaktoringa):** `01ad17430038db273bbc12fbe4d4cf68991f5d2e`
 
 **Polazna tačka:** `Detalji4` iz faze 3 (commit `2a42fdd55c35daa41f523de57222e58f25f5b2de`). Metoda je refaktorisana na mjestu, bez promjene ponašanja; svi testovi prolaze.
 
-## 4.1. Stavke checkliste (tabela 4.1)
+## 4.1. Pregled refaktoring koraka po checklisti
 
-| Stavka (Predavanje 8-1) | Naziv stavke | Konkretna promjena u kodu |
-|---|---|---|
-| **2** | Rename a variable with a clearer or more informative name | U `ObradiPrijaveAsync` petlja koristi `prijava` umjesto `p`; u `NapraviKategorije` `kategorija` umjesto `k`. |
-| **15** | Move a complex boolean expression into a well-named boolean function | `JeVlasnik` i `MozeApplicirati` izrazi izdvojeni su u `JeVlasnikOglasa(...)` i `MozeAppliciratiNaOglas(...)`. |
-| **21** | Extract a routine | `Detalji4` sada samo orkestrira; izdvojene su `ObradiPrijaveAsync(...)`, `NapraviKategorije(...)` i `NapraviViewModel(...)`. |
-| **30** | Pass a whole object rather than specific fields | `ObradiPrijaveAsync` vraća `ObradaPrijava` (`readonly record struct`) umjesto `out` parametara, a `NapraviViewModel` prima `oglas`, `vlasnik` i `ObradaPrijava` kao cjeline. |
-| **50** | Hide routines that are not intended to be used outside the class | Sve nove pomoćne metode su `private`. |
+| Redni br. | Naziv refaktoring tehnike | Stavka iz checkliste (Predavanje 8-1) | Kratki opis promjene u kodu |
+|---:|---|---|---|
+| 1 | Rename a variable with a clearer or more informative name | Stavka 2 – Rename a variable with a clearer or more informative name | U `ObradiPrijaveAsync` petlja koristi `prijava` umjesto `p`; u `NapraviKategorije` `kategorija` umjesto `k`. |
+| 2 | Move a complex boolean expression into a well-named boolean function | Stavka 15 – Move a complex boolean expression into a well-named boolean function | `JeVlasnik` i `MozeApplicirati` izrazi izdvojeni su u `JeVlasnikOglasa(...)` i `MozeAppliciratiNaOglas(...)`. |
+| 3 | Extract a routine | Stavka 21 – Extract a routine | `Detalji4` sada samo orkestrira; izdvojene su `ObradiPrijaveAsync(...)`, `NapraviKategorije(...)` i `NapraviViewModel(...)`. |
+| 4 | Pass a whole object rather than specific fields | Stavka 30 – Pass a whole object rather than specific fields | `ObradiPrijaveAsync` vraća `ObradaPrijava` (`readonly record struct`) umjesto `out` parametara, a `NapraviViewModel` prima `oglas`, `vlasnik` i `ObradaPrijava` kao cjeline. |
+| 5 | Hide routines that are not intended to be used outside the class | Stavka 50 – Hide routines that are not intended to be used outside the class | Sve nove pomoćne metode su `private`. |
 
-## 4.2. Code Metrics: poslije tuninga vs. poslije refaktoringa (tabela 4.2)
+## 4.2. Poređenje metrika (Poslije tuninga vs. Poslije refaktoringa)
 
-| Metrika | Poslije Code Tuninga (Faza 3, `Detalji4`, commit `2a42fdd`) | Poslije Refaktoringa (Faza 4, `Detalji4`, commit `01ad174`) | Δ |
+| Metrika (Code Metrics) | Poslije Code Tuninga (Faza 3) | Poslije Refaktoringa (Faza 4) | Promjena (Δ) |
 |---|---:|---:|---:|
-| Ciklomatska kompleksnost V(G) | 45 | 2 | -43 |
-| LOC (Lines of Executable Code) | 35 | 9 | -26 |
+| Ciklomatska kompleksnost (V(G)) | 45 | 2 | -43 |
+| Broj linija koda (LOC) | 35 | 9 | -26 |
 | Indeks održavanja (MI) | 35 | 62 | +27 |
 | Class Coupling | 33 | 15 | -18 |
 
@@ -362,13 +376,11 @@ Metrike pomoćnih metoda nakon refaktoringa:
 | `JeVlasnikOglasa` | 2 | 1 | 89 | 2 |
 | `MozeAppliciratiNaOglas` | 2 | 1 | 89 | 2 |
 
-Screenshot Code Metrics poslije refaktoringa:
+Screenshot finalnog stanja Code Metrics alata:
 
 ![Code Metrics poslije refaktoringa](slike/code-metrics-refaktoring.png)
 
-## 4.3. Zaključak
+## 4.3. Zaključak o refaktoringu
 
-**Git commit hash sa refaktorisanim kodom:** `01ad17430038db273bbc12fbe4d4cf68991f5d2e`
-
-**Zaključak:** Refaktoring je smanjio ciklomatsku kompleksnost glavne metode `Detalji4` sa 45 na 2 i broj izvršnih linija sa 35 na 9, dok je indeks održavanja porastao sa 35 na 62, a Class Coupling sa 33 na 15. Složenost je preraspoređena na pomoćne metode — najzahtjevnija je `ObradiPrijaveAsync` (V(G) = 25, MI = 47), dok su `NapraviViewModel` (V(G) = 11), `NapraviKategorije` (V(G) = 8) i dvije boolean pomoćne metode (V(G) = 2) znatno jednostavnije i lakše za testiranje. Ponašanje metode je očuvano, što potvrđuje 1360 testova (uključujući provjeru svih verzija), pa refaktoring predstavlja neto dobitak u održivosti u odnosu na tuning verziju.
+**Kratka analiza (maksimalno 3 rečenice):** Refaktoring je smanjio ciklomatsku kompleksnost glavne metode `Detalji4` sa 45 na 2 i broj izvršnih linija sa 35 na 9, dok je indeks održavanja porastao sa 35 na 62, a Class Coupling sa 33 na 15. Složenost je preraspoređena na pomoćne metode — najzahtjevnija je `ObradiPrijaveAsync` (V(G) = 25, MI = 47), dok su `NapraviViewModel` (V(G) = 11), `NapraviKategorije` (V(G) = 8) i dvije boolean pomoćne metode (V(G) = 2) znatno jednostavnije i lakše za testiranje. Ponašanje metode je očuvano, što potvrđuje 1360 testova (uključujući provjeru svih verzija), pa refaktoring predstavlja neto dobitak u održivosti u odnosu na tuning verziju.
 
