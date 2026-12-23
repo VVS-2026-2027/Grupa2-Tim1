@@ -327,3 +327,48 @@ Screenshot Code Metrics za sve verzije:
 
 **Kratka analiza (maksimalno 4 rečenice):** Jamming je uklonio drugi prolaz kroz listu prijava i closure `Any`, pa je vrijeme palo sa 73,0 na 70,2 µs, a memorija sa 36 888 na 36 732 B po pozivu. Eliminacija zajedničkih podizraza i LINQ međukoraka dodatno je smanjila vrijeme na 66,1 µs i memoriju na 36 644 B po pozivu, dok je preallokacija kapaciteta lista najviše uticala na memoriju (33 740 B po pozivu) i vrijeme na 61,0 µs. McCabe V(G) je 40 za `Detalji2`, 41 za `Detalji3` i 45 za `Detalji4` (baseline 41), dok je MI ostao 38 kod `Detalji2`, a zatim pao na 36 i 35, jer su dodatni uslovi, lokalne varijable i ručne petlje povećali broj odluka i linija. Ukupno je vrijeme izvršavanja smanjeno oko 16% i alokacije oko 8,5%, ali je metoda duža i složenija za održavanje od baseline verzije.
 
+---
+
+# 4. Refactoring
+
+**Polazna tačka:** `Detalji4` iz faze 3 (commit `2a42fdd55c35daa41f523de57222e58f25f5b2de`). Metoda je refaktorisana na mjestu, bez promjene ponašanja; svi testovi prolaze.
+
+## 4.1. Stavke checkliste (tabela 4.1)
+
+| Stavka (Predavanje 8-1) | Naziv stavke | Konkretna promjena u kodu |
+|---|---|---|
+| **2** | Rename a variable with a clearer or more informative name | U `ObradiPrijaveAsync` petlja koristi `prijava` umjesto `p`; u `NapraviKategorije` `kategorija` umjesto `k`. |
+| **15** | Move a complex boolean expression into a well-named boolean function | `JeVlasnik` i `MozeApplicirati` izrazi izdvojeni su u `JeVlasnikOglasa(...)` i `MozeAppliciratiNaOglas(...)`. |
+| **21** | Extract a routine | `Detalji4` sada samo orkestrira; izdvojene su `ObradiPrijaveAsync(...)`, `NapraviKategorije(...)` i `NapraviViewModel(...)`. |
+| **30** | Pass a whole object rather than specific fields | `ObradiPrijaveAsync` vraća `ObradaPrijava` (`readonly record struct`) umjesto `out` parametara, a `NapraviViewModel` prima `oglas`, `vlasnik` i `ObradaPrijava` kao cjeline. |
+| **50** | Hide routines that are not intended to be used outside the class | Sve nove pomoćne metode su `private`. |
+
+## 4.2. Code Metrics: poslije tuninga vs. poslije refaktoringa (tabela 4.2)
+
+| Metrika | Poslije Code Tuninga (Faza 3, `Detalji4`, commit `2a42fdd`) | Poslije Refaktoringa (Faza 4, `Detalji4`, commit `01ad174`) | Δ |
+|---|---:|---:|---:|
+| Ciklomatska kompleksnost V(G) | 45 | 2 | -43 |
+| LOC (Lines of Executable Code) | 35 | 9 | -26 |
+| Indeks održavanja (MI) | 35 | 62 | +27 |
+| Class Coupling | 33 | 15 | -18 |
+
+Metrike pomoćnih metoda nakon refaktoringa:
+
+| Metoda | V(G) | LOC (Executable) | MI | Class Coupling |
+|---|---:|---:|---:|---:|
+| `ObradiPrijaveAsync` | 25 | 20 | 47 | 18 |
+| `NapraviKategorije` | 8 | 6 | 68 | 6 |
+| `NapraviViewModel` | 11 | 3 | 66 | 20 |
+| `JeVlasnikOglasa` | 2 | 1 | 89 | 2 |
+| `MozeAppliciratiNaOglas` | 2 | 1 | 89 | 2 |
+
+Screenshot Code Metrics poslije refaktoringa:
+
+![Code Metrics poslije refaktoringa](slike/code-metrics-refaktoring.png)
+
+## 4.3. Zaključak
+
+**Git commit hash sa refaktorisanim kodom:** `01ad17430038db273bbc12fbe4d4cf68991f5d2e`
+
+**Zaključak:** Refaktoring je smanjio ciklomatsku kompleksnost glavne metode `Detalji4` sa 45 na 2 i broj izvršnih linija sa 35 na 9, dok je indeks održavanja porastao sa 35 na 62, a Class Coupling sa 33 na 15. Složenost je preraspoređena na pomoćne metode — najzahtjevnija je `ObradiPrijaveAsync` (V(G) = 25, MI = 47), dok su `NapraviViewModel` (V(G) = 11), `NapraviKategorije` (V(G) = 8) i dvije boolean pomoćne metode (V(G) = 2) znatno jednostavnije i lakše za testiranje. Ponašanje metode je očuvano, što potvrđuje 1360 testova (uključujući provjeru svih verzija), pa refaktoring predstavlja neto dobitak u održivosti u odnosu na tuning verziju.
+
