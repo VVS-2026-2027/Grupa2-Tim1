@@ -1,0 +1,14 @@
+﻿Alat: Stopwatch + GC.GetTotalAllocatedBytes(precise: true)
+Konfiguracija: Release
+Parametri: 5 serija x 1000 poziva po seriji, 200 prijava, 32 kategorije, warm-up 200 poziva
+Napomena: svaka verzija se mjeri odvojeno; u izvjestaj ide medijan 5 serija.
+Izvrsavanje: dotnet test -c Release --filter "TestCategory=Performance" --logger "console;verbosity=detailed"
+.NET: 11.0.101
+CPU: AMD Ryzen 5 3600 6-Core Processor              
+RAM: 15.9 GB
+
+Izlaz mjernog testa:
+Detalji: 72.996 us/poziv, 36888 B/poziv (medijan od 5 serija, 1000 poziva po seriji, 200 prijava)
+Detalji2: 70.213 us/poziv, 36732 B/poziv (medijan od 5 serija, 1000 poziva po seriji, 200 prijava)
+Detalji3: 66.131 us/poziv, 36644 B/poziv (medijan od 5 serija, 1000 poziva po seriji, 200 prijava)
+Detalji4: 61.016 us/poziv, 33740 B/poziv (medijan od 5 serija, 1000 poziva po seriji, 200 prijava)

@@ -302,3 +302,28 @@ Screenshot Code Coverage izvještaja (ReportGenerator, klasa `OglasRadnoMjestoCo
 
 Napomena: coverage alat mjeri pokrivenost linija i grana. Pokrivenost uslova, MC/DC, petlji, toka podataka i puteva dokazana je tabelama u 2.1.1 i 2.2. Za ponovno generisanje izvještaja pokrenuti `src/Popravka.ba/PopravkaBa.Tests/pokrivenost.cmd`.
 
+---
+
+# 3. Code Tuning (Optimizacija performansi)
+
+**Alat korišten za mjerenje:** `Stopwatch` + `GC.GetTotalAllocatedBytes(precise: true)`, konfiguracija Release, 5 serija × 1000 poziva po seriji, 200 prijava i 32 kategorije, warm-up 200 poziva; u izvještaj ide medijan 5 serija. Detaljan ispis je u [performanse-tuning.txt](performanse-tuning.txt).
+
+## 3.1. Pregled primijenjenih tehnika i rezultata mjerenja
+
+| Faza / Tehnika tuninga | Git Commit Hash | Opis izmjene (1 rečenica) | Vrijeme izvršavanja (µs) | Alocirana memorija (B) | McCabe (V(G)) | Indeks održavanja (MI) |
+| :--- | :---: | :--- | :---: | :---: | :---: | :---: |
+| **0. Baseline (prije tuninga)** | `3ab43a4d1c4ed30bfe38dc6147b8eed0f2ce45c9` | Početno stanje metode `Detalji`. | 72,996 | 36 888 | 41 | 38 |
+| **1. Jamming (spajanje petlji)** | `ea7ca10f702c0852f42a0e75aceb316bdcb75324` | `Detalji2`: `VecApplicirao` se računa unutar postojeće `foreach` petlje, a drugi prolaz `Any` je uklonjen. | 70,213 | 36 732 | [popuniti iz IDE] | [popuniti iz IDE] |
+| **2. Eliminacija zajedničkih podizraza i LINQ međukoraka** | `c5c738bf59de77a916f0c226079f7a8c0d497ca1` | `Detalji3`: lokalni `majstor`, `majstorId`, `statusPrijave` i ručna jednoprolazna izgradnja `Kategorije` bez `Select`/`Where`. | 66,131 | 36 644 | [popuniti iz IDE] | [popuniti iz IDE] |
+| **3. Unaprijed izračunat kapacitet / minimizacija alokacija** | `2a42fdd55c35daa41f523de57222e58f25f5b2de` | `Detalji4`: `prijaveDto` i `kategorije` se alociraju sa poznatim kapacitetom. | 61,016 | 33 740 | [popuniti iz IDE] | [popuniti iz IDE] |
+
+Screenshot Code Metrics za sve verzije:
+
+![Code Metrics za sve verzije metode Detalji](slike/code-metrics-tuning.png)
+
+## 3.2. Diskusija (Performanse vs. Kvalitet koda)
+
+**Git commit hash sa implementiranim promjenama:** `2a42fdd55c35daa41f523de57222e58f25f5b2de`
+
+**Kratka analiza (maksimalno 4 rečenice):** Jamming je uklonio drugi prolaz kroz listu prijava i closure `Any`, pa je vrijeme palo sa 73,0 na 70,2 µs, a memorija sa 36 888 na 36 732 B po pozivu. Eliminacija zajedničkih podizraza i LINQ međukoraka dodatno je smanjila vrijeme na 66,1 µs i memoriju na 36 644 B po pozivu, dok je preallokacija kapaciteta lista najviše uticala na memoriju (33 740 B po pozivu) i vrijeme na 61,0 µs. McCabe i MI su se promijenili [dopuniti nakon očitavanja iz IDE-a], jer je dodatna provjera `if (majstorId == trenutniKorisnikId)` u petlji i ručna obrada kategorija promijenila broj odluka i linija. Ukupno je vrijeme izvršavanja smanjeno oko 16% i alokacije oko 8,5%, ali je metoda duža i složenija za održavanje od baseline verzije.
+
