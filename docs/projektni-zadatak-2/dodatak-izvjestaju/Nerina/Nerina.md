@@ -1,10 +1,10 @@
 # Izvještaj – Projektni zadatak II (Verifikacija i validacija softvera)
 
-Ime i prezime studenta: [Ime i prezime]
+Ime i prezime studenta: Nerina Čengić
 
-Broj indeksa: [Broj indeksa]
+Broj indeksa: 19529
 
-Tim / Grupa: [Tim / Grupa]
+Tim / Grupa: 1 / 2
 
 Analizirana metoda: `OglasRadnoMjestoController.Detalji(int id)`
 
