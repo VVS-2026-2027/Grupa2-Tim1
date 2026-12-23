@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using PopravkaBa.Application.DTOs;
@@ -469,6 +469,120 @@ namespace PopravkaBa.Web.Controllers
                 Slika = oglas.Slika,
                 Kategorije = oglas.Kategorije?.Select(k => k.Kategorija?.Naziv ?? "")
                                        .Where(n => n != "").ToList() ?? new(),
+                Uvjeti = oglas.Uvjeti?.Select(u => u.TekstUvjeta).ToList() ?? new(),
+                VozackeDozvole = oglas.VozackeDozvole?.Select(v => v.VozackaDozvola).ToList() ?? new(),
+                VlasnikId = oglas.VlasnikOglasaID,
+                VlasnikUsername = vlasnik?.UserName ?? oglas.VlasnikOglasaID,
+                VlasnikDisplayName = oglas.VlasnikOglasa?.DisplayName ?? "—",
+                VlasnikSlika = oglas.VlasnikOglasa?.Slika,
+                Prijave = prijaveDto,
+                BrojPrihvacenihPrijava = brojPrihvacenih,
+                BrojNaCekanjuPrijava = brojNaCekanju,
+                BrojOdbijenihPrijava = brojOdbijenih,
+                ProsjecnaOcjenaPrijavljenih = prosjecnaOcjenaPrijavljenih,
+                PreostalaMjesta = preostalaMjesta,
+                ProsjecanPrihod = prosjecanPrihod,
+                JeVlasnik = trenutniKorisnikId == oglas.VlasnikOglasaID
+                                   || User.IsInRole("Administrator"),
+                MozeApplicirati = User.IsInRole("Majstor")
+                                   && trenutniKorisnikId != oglas.VlasnikOglasaID,
+                VecApplicirao = vecApplicirao
+            };
+
+            return View(vm);
+        }
+
+        // Code tuning, tehnika 2 (eliminacija zajedničkih podizraza i LINQ međukoraka): p.Majstor, p.MajstorID i p.StatusPrijave se čitaju jednom, a Kategorije se grade jednim prolazom.
+        [NonAction]
+        public async Task<IActionResult> Detalji3(int id)
+        {
+            var oglas = await _facadeService.DajOglasPoId(id);
+            if (oglas is null) return NotFound();
+
+            var trenutniKorisnikId = _userManager.GetUserId(User);
+            var vlasnik = await _userManager.FindByIdAsync(oglas.VlasnikOglasaID);
+
+            var brojPrihvacenih = 0;
+            var brojNaCekanju = 0;
+            var brojOdbijenih = 0;
+            var zbirOcjena = 0m;
+            var vecApplicirao = false;
+
+            var prijaveDto = new List<PrijavaDto>();
+            if (oglas.Prijave != null)
+            {
+                foreach (var p in oglas.Prijave)
+                {
+                    var majstor = p.Majstor;
+                    var majstorId = p.MajstorID;
+                    var statusPrijave = p.StatusPrijave;
+
+                    switch (statusPrijave)
+                    {
+                        case Status.Prihvaceno:
+                            brojPrihvacenih++;
+                            break;
+                        case Status.NaCekanju:
+                            brojNaCekanju++;
+                            break;
+                        case Status.Odbijeno:
+                            brojOdbijenih++;
+                            break;
+                    }
+
+                    if (majstorId == trenutniKorisnikId)
+                        vecApplicirao = true;
+
+                    var majstorUser = await _userManager.FindByIdAsync(majstorId);
+                    var prosjecnaOcjena = (decimal)(majstor?.ProsjecnaOcjena ?? 0);
+                    zbirOcjena += prosjecnaOcjena;
+
+                    prijaveDto.Add(new PrijavaDto
+                    {
+                        PrijavaId = p.ID,
+                        MajstorId = majstorId,
+                        MajstorUsername = majstorUser?.UserName ?? majstorId,
+                        MajstorIme = majstor?.DisplayName ?? "—",
+                        MajstorSlika = majstor?.Slika,
+                        MajstorKategorija = majstor?.Kategorije?.FirstOrDefault()?.Kategorija?.Naziv,
+                        ProsjecnaOcjena = prosjecnaOcjena,
+                        BrojRecenzija = majstor?.BrojRecenzija ?? 0,
+                        VrijemePrijave = p.VrijemePrijave,
+                        StatusPrijave = statusPrijave
+                    });
+                }
+            }
+
+            var brojPrijava = oglas.Prijave?.Count ?? 0;
+            var prosjecnaOcjenaPrijavljenih = brojPrijava > 0 ? zbirOcjena / brojPrijava : 0m;
+            var preostalaMjesta = Math.Max(0, oglas.BrojIzvrsilaca - brojPrihvacenih);
+            var prosjecanPrihod = (oglas.MinPrihod + oglas.MaxPrihod) / 2m;
+
+            var kategorije = new List<string>();
+            if (oglas.Kategorije != null)
+            {
+                foreach (var k in oglas.Kategorije)
+                {
+                    var naziv = k.Kategorija?.Naziv ?? "";
+                    if (naziv != "") kategorije.Add(naziv);
+                }
+            }
+
+            var vm = new OglasRadnoMjestoDetaljiViewModel
+            {
+                OglasId = oglas.OglasID,
+                Naslov = oglas.Naslov,
+                Opis = oglas.Opis,
+                DatumObjave = oglas.DatumObjave,
+                StatusOglasa = oglas.StatusOglasa,
+                Lokacija = oglas.Mjesto?.Naziv,
+                MinPrihod = oglas.MinPrihod,
+                MaxPrihod = oglas.MaxPrihod,
+                TipIsplate = oglas.TipIsplate,
+                VrstaZaposlenja = oglas.VrstaZaposlenja,
+                BrojIzvrsilaca = oglas.BrojIzvrsilaca,
+                Slika = oglas.Slika,
+                Kategorije = kategorije,
                 Uvjeti = oglas.Uvjeti?.Select(u => u.TekstUvjeta).ToList() ?? new(),
                 VozackeDozvole = oglas.VozackeDozvole?.Select(v => v.VozackaDozvola).ToList() ?? new(),
                 VlasnikId = oglas.VlasnikOglasaID,
