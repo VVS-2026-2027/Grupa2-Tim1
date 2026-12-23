@@ -46,14 +46,36 @@ Provjera: P + 1 = 10 + 1 = 11. Predikati: N3, N6, N7, N8 (broji se kao 3), N14, 
 
 ## 1.1. Poređenje ručnog proračuna i IDE alata
 
+### Metrike koje računa Visual Studio Code Metrics
+
+- **Maintainability Index (MI)** — indeks održavanja na skali 0–100; veća vrijednost znači kod koji je lakše održavati. Visual Studio ga boji zeleno (20–100, dobra održivost), žuto (10–19, umjerena) i crveno (0–9, loša).
+- **Cyclomatic Complexity (CC)** — broj linearno nezavisnih putanja kroz metodu, odnosno broj odluka + 1. Manja vrijednost znači jednostavniju metodu i manje potrebnih testova (1–10 dobro, 11–20 umjereno, > 20 loše).
+- **Depth of Inheritance** — broj klasa u lancu nasljeđivanja do vrha hijerarhije; odnosi se na klasu, pa metoda ima istu vrijednost kao klasa u kojoj se nalazi.
+- **Class Coupling** — broj različitih tipova (klasa, interfejsa, struktura) koje metoda koristi; veća vrijednost znači veću zavisnost od ostatka sistema (orijentaciono < 10 dobro, 10–40 umjereno, > 40 loše; 40 je prag upozorenja CA1506).
+- **Lines of Source Code / Lines of Executable Code** — broj linija izvornog koda, odnosno broj linija koje se stvarno izvršavaju (bez praznih linija, komentara i deklaracija). Za LOC se u izvještaju koristi **Lines of Executable Code**, jer ne zavisi od formatiranja.
+
+Visual Studio računa MI iz Halsteadovog volumena (HV), ciklomatske složenosti (CC) i broja linija koda (LOC), skalirano na 0–100:
+
+`MI = MAX(0, (171 − 5,2 · ln(HV) − 0,23 · CC − 16,2 · ln(LOC)) · 100 / 171)`
+
+Zato na MI najviše utiču veličina metode (LOC) i količina operatora i operanada (HV), a manje sama složenost: dodavanje linija može smanjiti MI i kada CC ostane isti, a refaktoring koji skrati metodu ga obično poveća.
+
+### Pokretanje analize, korak po korak
+
+1. Otvoriti solution (`PopravkaBa.slnx`) u Visual Studiju i uraditi **Build → Build Solution** (metrike se računaju nad uspješno kompajliranim kodom).
+2. Otvoriti **View → Other Windows → Code Metrics Results**.
+3. U **Solution Exploreru** označiti vrh (Solution), pa u prozoru Code Metrics kliknuti **Calculate Code Metrics for Selection**.
+4. Sačekati da se računanje završi; u stablu `projekat → namespace → klasa → metoda` pronaći `PopravkaBa.Web → PopravkaBa.Web.Controllers → OglasRadnoMjestoController → Detalji` (ili u Filter upisati naziv metode).
+5. Vrijednosti prepisati u tabelu 1.1 i napraviti screenshot. Code Metrics se ne osvježava sam — nakon svake izmjene koda treba ponovo uraditi Build i Calculate Code Metrics.
+
+### Poređenje vrijednosti
+
 | Metrika | Ručni proračun | Rezultat IDE alata (Code Metrics) | Napomena / Razlika |
 |---|---|---|---|
-| Ciklomatska kompleksnost V(G) | 11 | [popuniti iz IDE] | Moguća razlika zbog ?., ??, lambdi i načina brojanja switcha |
-| Broj linija koda (LOC) | - | [popuniti iz IDE] | Lines of Source code (upisati i Executable ako se traži) |
-| Indeks održavanja (MI) | - | [popuniti iz IDE] | Red metode Detalji |
-| Dubina nasljeđivanja / Coupling | - | [popuniti iz IDE] | Oba očitati u redu klase |
-
-Očitavanje: Visual Studio → Analyze → Calculate Code Metrics → For Solution, zatim otvoriti PopravkaBa.Web → Controllers → OglasRadnoMjestoController → Detalji.
+| Ciklomatska kompleksnost V(G) | 11 | [popuniti iz IDE] | Očekivana je razlika: Visual Studio kao grane broji i `?.`, `??`, `&&`, `||`, `?:` i lambda uslove, koje ručni CFG ne prikazuje kao zasebne odluke. |
+| Broj linija koda (LOC) | - | [popuniti iz IDE] | Koristi se **Lines of Executable Code** (po potrebi navesti i Lines of Source Code). |
+| Indeks održavanja (MI) | - | [popuniti iz IDE] | Red metode `Detalji`. |
+| Dubina nasljeđivanja / Coupling | - | [popuniti iz IDE] | Oba očitati u redu klase `OglasRadnoMjestoController`. |
 
 ## 1.2. Kontrolni graf i IDE Code Metrics
 
