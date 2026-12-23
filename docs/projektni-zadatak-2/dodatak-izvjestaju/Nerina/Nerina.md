@@ -63,19 +63,20 @@ Zato na MI najviše utiču veličina metode (LOC) i količina operatora i operan
 ### Pokretanje analize, korak po korak
 
 1. Otvoriti solution (`PopravkaBa.slnx`) u Visual Studiju i uraditi **Build → Build Solution** (metrike se računaju nad uspješno kompajliranim kodom).
-2. Otvoriti **View → Other Windows → Code Metrics Results**.
-3. U **Solution Exploreru** označiti vrh (Solution), pa u prozoru Code Metrics kliknuti **Calculate Code Metrics for Selection**.
-4. Sačekati da se računanje završi; u stablu `projekat → namespace → klasa → metoda` pronaći `PopravkaBa.Web → PopravkaBa.Web.Controllers → OglasRadnoMjestoController → Detalji` (ili u Filter upisati naziv metode).
-5. Vrijednosti prepisati u tabelu 1.1 i napraviti screenshot. Code Metrics se ne osvježava sam — nakon svake izmjene koda treba ponovo uraditi Build i Calculate Code Metrics.
+2. U **Solution Exploreru** selektovati projekat **`PopravkaBa.Web`** (Visual Studio 2026 računa metrike za izabrani projekat; u starijim verzijama postoji i `Analyze → Calculate Code Metrics`).
+3. Otvoriti **View → Other Windows → Code Metrics**.
+4. U prozoru Code Metrics kliknuti **Calculate Code Metrics for Selection** (prva ikonica lijevo) i sačekati da se računanje završi.
+5. U stablu `Hierarchy` razviti `PopravkaBa.Web → PopravkaBa.Web.Controllers → OglasRadnoMjestoController → Detalji()` (Filter može pomoći, ali nije obavezan).
+6. Vrijednosti prepisati u tabelu 1.1 i napraviti screenshot. Code Metrics se ne osvježava sam — nakon svake izmjene koda treba ponovo uraditi Build i Calculate Code Metrics.
 
 ### Poređenje vrijednosti
 
 | Metrika | Ručni proračun | Rezultat IDE alata (Code Metrics) | Napomena / Razlika |
 |---|---|---|---|
-| Ciklomatska kompleksnost V(G) | 11 | [popuniti iz IDE] | Očekivana je razlika: Visual Studio kao grane broji i `?.`, `??`, `&&`, `||`, `?:` i lambda uslove, koje ručni CFG ne prikazuje kao zasebne odluke. |
-| Broj linija koda (LOC) | - | [popuniti iz IDE] | Koristi se **Lines of Executable Code** (po potrebi navesti i Lines of Source Code). |
-| Indeks održavanja (MI) | - | [popuniti iz IDE] | Red metode `Detalji`. |
-| Dubina nasljeđivanja / Coupling | - | [popuniti iz IDE] | Oba očitati u redu klase `OglasRadnoMjestoController`. |
+| Ciklomatska kompleksnost V(G) | 11 | 41 | Razlika je posljedica toga što Visual Studio kao grane broji i `?.`, `??`, `&&`, `\|\|`, `?:` i lambda uslove, koje ručni CFG ne prikazuje kao zasebne odluke. |
+| Broj linija koda (LOC) | - | 28 | **Lines of Executable Code = 28**; Lines of Source Code = 95 (u tabeli se koristi executable LOC). |
+| Indeks održavanja (MI) | - | 38 | Red metode `Detalji`; vrijednost 20–100 znači dobru održivost. |
+| Dubina nasljeđivanja / Coupling | - | 3 / 33 | Depth of Inheritance = 3 (red klase `OglasRadnoMjestoController`); Class Coupling = 33 (red metode `Detalji`; na nivou klase je 56). |
 
 ## 1.2. Kontrolni graf i IDE Code Metrics
 
@@ -157,7 +158,7 @@ Očekivano: MozeApplicirati = true, VecApplicirao = true.
 | P11 | `Detalji_MajstorSePrijavio_OznacavaDaJeVecPrijavljen` |
 ## 1.3. Diskusija kvaliteta koda
 
-Ručno izračunata V(G) = 11 je nešto iznad uobičajene granice 10, pa metoda traži najmanje 11 testova za pokrivanje osnovnog skupa putanja. Duga je i istovremeno dohvata podatke, broji statuse, računa vrijednosti i mapira modele, što otežava održavanje i traži više mockova u testovima. Izdvajanje mapiranja i statistike prijava u servis smanjilo bi složenost kontrolera; MI i coupling treba protumačiti nakon očitavanja iz IDE-a.
+Ručno izračunata V(G) = 11 je na granici umjerene složenosti (11–20), dok Visual Studio sa CC = 41 svrstava metodu u visoko složenu (preko 20), prvenstveno jer kao odluke broji i `?.`, `??`, lambde i svaki `case` switch-a, pa metoda zahtijeva mnogo testova. Iako su MI = 38 (dobra održivost), Depth of Inheritance = 3 (nizak) i Class Coupling = 33 (umjerena zavisnost, 10–40), metoda radi previše stvari — dohvat, petlju sa statistikom, računanje i mapiranje u ViewModel — pa je održavanje otežano. Izdvajanje mapiranja i statistike prijava u pomoćne metode ili servis snizilo bi CC i olakšalo testiranje, uz zadržavanje iste poslovne logike.
 
 ---
 
