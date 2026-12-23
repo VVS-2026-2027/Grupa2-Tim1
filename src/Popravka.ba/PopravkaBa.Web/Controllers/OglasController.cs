@@ -304,12 +304,33 @@ namespace PopravkaBa.Web.Controllers
             var trenutniKorisnikId = _userManager.GetUserId(User);
             var vlasnik = await _userManager.FindByIdAsync(oglas.VlasnikOglasaID);
 
+            var brojPrihvacenih = 0;
+            var brojNaCekanju = 0;
+            var brojOdbijenih = 0;
+            var zbirOcjena = 0m;
+
             var prijaveDto = new List<PrijavaDto>();
             if (oglas.Prijave != null)
             {
                 foreach (var p in oglas.Prijave)
                 {
+                    switch (p.StatusPrijave)
+                    {
+                        case Status.Prihvaceno:
+                            brojPrihvacenih++;
+                            break;
+                        case Status.NaCekanju:
+                            brojNaCekanju++;
+                            break;
+                        case Status.Odbijeno:
+                            brojOdbijenih++;
+                            break;
+                    }
+
                     var majstorUser = await _userManager.FindByIdAsync(p.MajstorID);
+                    var prosjecnaOcjena = (decimal)(p.Majstor?.ProsjecnaOcjena ?? 0);
+                    zbirOcjena += prosjecnaOcjena;
+
                     prijaveDto.Add(new PrijavaDto
                     {
                         PrijavaId = p.ID,
@@ -318,13 +339,18 @@ namespace PopravkaBa.Web.Controllers
                         MajstorIme = p.Majstor?.DisplayName ?? "—",
                         MajstorSlika = p.Majstor?.Slika,
                         MajstorKategorija = p.Majstor?.Kategorije?.FirstOrDefault()?.Kategorija?.Naziv,
-                        ProsjecnaOcjena = (decimal)(p.Majstor?.ProsjecnaOcjena ?? 0),
+                        ProsjecnaOcjena = prosjecnaOcjena,
                         BrojRecenzija = p.Majstor?.BrojRecenzija ?? 0,
                         VrijemePrijave = p.VrijemePrijave,
                         StatusPrijave = p.StatusPrijave
                     });
                 }
             }
+
+            var brojPrijava = oglas.Prijave?.Count ?? 0;
+            var prosjecnaOcjenaPrijavljenih = brojPrijava > 0 ? zbirOcjena / brojPrijava : 0m;
+            var preostalaMjesta = Math.Max(0, oglas.BrojIzvrsilaca - brojPrihvacenih);
+            var prosjecanPrihod = (oglas.MinPrihod + oglas.MaxPrihod) / 2m;
 
             var vm = new OglasRadnoMjestoDetaljiViewModel
             {
@@ -349,6 +375,12 @@ namespace PopravkaBa.Web.Controllers
                 VlasnikDisplayName = oglas.VlasnikOglasa?.DisplayName ?? "—",
                 VlasnikSlika = oglas.VlasnikOglasa?.Slika,
                 Prijave = prijaveDto,
+                BrojPrihvacenihPrijava = brojPrihvacenih,
+                BrojNaCekanjuPrijava = brojNaCekanju,
+                BrojOdbijenihPrijava = brojOdbijenih,
+                ProsjecnaOcjenaPrijavljenih = prosjecnaOcjenaPrijavljenih,
+                PreostalaMjesta = preostalaMjesta,
+                ProsjecanPrihod = prosjecanPrihod,
                 JeVlasnik = trenutniKorisnikId == oglas.VlasnikOglasaID
                                    || User.IsInRole("Administrator"),
                 MozeApplicirati = User.IsInRole("Majstor")

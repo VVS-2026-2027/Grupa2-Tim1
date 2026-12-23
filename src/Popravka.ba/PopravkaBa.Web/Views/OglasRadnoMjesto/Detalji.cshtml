@@ -247,11 +247,9 @@
                                             }
                                             else if (Model.JeVlasnik)
                                             {
-                                                int prihvacenePrijave = Model.Prijave.Count(p => p.StatusPrijave == Status.Prihvaceno);
-                                                int slobodnihMjesta = Model.BrojIzvrsilaca - prihvacenePrijave;
-                                                string confirmMsg = slobodnihMjesta <= 1
+                                                string confirmMsg = Model.PreostalaMjesta <= 1
                                                     ? $"Prihvatiti prijavu od {prijava.MajstorIme}? Popis će biti popunjen i ostale prijave će biti odbijene."
-                                                    : $"Prihvatiti prijavu od {prijava.MajstorIme}? ({slobodnihMjesta - 1} slobodnih mjesta ostaje)";
+                                                    : $"Prihvatiti prijavu od {prijava.MajstorIme}? ({Model.PreostalaMjesta - 1} slobodnih mjesta ostaje)";
                                                 <div class="mt-2 d-flex gap-2">
                                                     <form asp-controller="PrijavaOglas" asp-action="PrihvatiPrijavu" method="post" class="confirm-form" novalidate>
                                                         @Html.AntiForgeryToken()

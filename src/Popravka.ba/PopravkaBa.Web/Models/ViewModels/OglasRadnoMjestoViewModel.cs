@@ -29,6 +29,14 @@ namespace PopravkaBa.Web.Models.ViewModels
         // Prijave
         public List<PrijavaDto> Prijave { get; set; } = new();
 
+        // Statistika prijava
+        public int BrojPrihvacenihPrijava { get; set; }
+        public int BrojNaCekanjuPrijava { get; set; }
+        public int BrojOdbijenihPrijava { get; set; }
+        public decimal ProsjecnaOcjenaPrijavljenih { get; set; }
+        public int PreostalaMjesta { get; set; }
+        public decimal ProsjecanPrihod { get; set; }
+
         // Korisnik flag-ovi
         public bool JeVlasnik { get; set; }
         public bool MozeApplicirati { get; set; }

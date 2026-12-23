@@ -92,6 +92,7 @@ public class OglasRadnoMjestoControllerTests
 
     [TestMethod]
     [Owner("Aid Mustafić")]
+    // White-box: Branch coverage – odluka "oglas is null" = true; Path coverage – rana izlazna putanja
     public async Task Detalji_NepostojeciOglas_VracaNotFound()
     {
         // Act
@@ -103,6 +104,7 @@ public class OglasRadnoMjestoControllerTests
 
     [TestMethod]
     [Owner("Aid Mustafić")]
+    // White-box: Statement coverage – mapiranje Uvjeti i VozackeDozvole; Branch coverage – liste nisu null
     public async Task Detalji_OglasSaUvjetimaIDozvolama_MapiraPodatkeOglasa()
     {
         // Arrange
@@ -123,6 +125,7 @@ public class OglasRadnoMjestoControllerTests
 
     [TestMethod]
     [Owner("Aid Mustafić")]
+    // White-box: Loop coverage – 1 prolaz kroz foreach; Branch coverage – p.Majstor != null
     public async Task Detalji_OglasSaPrijavom_MapiraPodatkeMajstora()
     {
         // Arrange
@@ -145,6 +148,7 @@ public class OglasRadnoMjestoControllerTests
 
     [TestMethod]
     [Owner("Aid Mustafić")]
+    // White-box: Branch coverage – p.Majstor == null (?? zamjenske vrijednosti)
     public async Task Detalji_PrijavaBezMajstora_KoristiZamjenskeVrijednosti()
     {
         // Arrange
@@ -163,6 +167,120 @@ public class OglasRadnoMjestoControllerTests
 
     [TestMethod]
     [Owner("Aid Mustafić")]
+    // White-box: Loop coverage – m = 4 prolaza; Branch coverage – svi case-ovi switch-a; Data flow – akumulatori
+    public async Task Detalji_PrijaveRazlicitihStatusa_RacunaStatistiku()
+    {
+        // Arrange
+        var oglas = OglasRadnoMjesto(1);
+        var prihvacena1 = Prijava(1, "m1", new Majstor { Id = "m1", ProsjecnaOcjena = 4.0m });
+        prihvacena1.StatusPrijave = Status.Prihvaceno;
+        var prihvacena2 = Prijava(2, "m2", new Majstor { Id = "m2", ProsjecnaOcjena = 5.0m });
+        prihvacena2.StatusPrijave = Status.Prihvaceno;
+        var naCekanju = Prijava(3, "m3", new Majstor { Id = "m3", ProsjecnaOcjena = 3.0m });
+        naCekanju.StatusPrijave = Status.NaCekanju;
+        var odbijena = Prijava(4, "m4", new Majstor { Id = "m4", ProsjecnaOcjena = 2.0m });
+        odbijena.StatusPrijave = Status.Odbijeno;
+        oglas.Prijave = new List<PrijavaRadnoMjesto> { prihvacena1, prihvacena2, naCekanju, odbijena };
+        PostojiOglas(oglas);
+
+        // Act
+        var vm = await Detalji(1);
+
+        // Assert
+        Assert.AreEqual(2, vm.BrojPrihvacenihPrijava);
+        Assert.AreEqual(1, vm.BrojNaCekanjuPrijava);
+        Assert.AreEqual(1, vm.BrojOdbijenihPrijava);
+        Assert.AreEqual(3.5m, vm.ProsjecnaOcjenaPrijavljenih);
+        Assert.AreEqual(0, vm.PreostalaMjesta);
+        Assert.AreEqual(1500m, vm.ProsjecanPrihod);
+    }
+
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    // White-box: Loop coverage – 2 prolaza; Branch coverage – prihvacene < BrojIzvrsilaca
+    public async Task Detalji_PrihvacenoManjeOdBrojaIzvrsilaca_RacunaPreostalaMjesta()
+    {
+        // Arrange
+        var oglas = OglasRadnoMjesto(1);
+        oglas.BrojIzvrsilaca = 5;
+        var prihvacena = Prijava(1, "m1");
+        prihvacena.StatusPrijave = Status.Prihvaceno;
+        var odbijena = Prijava(2, "m2");
+        odbijena.StatusPrijave = Status.Odbijeno;
+        oglas.Prijave = new List<PrijavaRadnoMjesto> { prihvacena, odbijena };
+        PostojiOglas(oglas);
+
+        // Act
+        var vm = await Detalji(1);
+
+        // Assert
+        Assert.AreEqual(4, vm.PreostalaMjesta);
+    }
+
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    // White-box: Branch coverage – prihvacene > BrojIzvrsilaca (clamp na 0); Data flow – preostalaMjesta
+    public async Task Detalji_VisePrihvacenihOdBrojaIzvrsilaca_PreostalaMjestaNisuNegativna()
+    {
+        // Arrange
+        var oglas = OglasRadnoMjesto(1);
+        oglas.BrojIzvrsilaca = 1;
+        var prihvacena1 = Prijava(1, "m1");
+        prihvacena1.StatusPrijave = Status.Prihvaceno;
+        var prihvacena2 = Prijava(2, "m2");
+        prihvacena2.StatusPrijave = Status.Prihvaceno;
+        oglas.Prijave = new List<PrijavaRadnoMjesto> { prihvacena1, prihvacena2 };
+        PostojiOglas(oglas);
+
+        // Act
+        var vm = await Detalji(1);
+
+        // Assert
+        Assert.AreEqual(0, vm.PreostalaMjesta);
+    }
+
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    // White-box: Loop coverage – 0 prolaza; Branch coverage – brojPrijava > 0 = false
+    public async Task Detalji_BezPrijava_StatistikaImaPocetneVrijednosti()
+    {
+        // Arrange
+        var oglas = OglasRadnoMjesto(1);
+        PostojiOglas(oglas);
+
+        // Act
+        var vm = await Detalji(1);
+
+        // Assert
+        Assert.AreEqual(0, vm.BrojPrihvacenihPrijava);
+        Assert.AreEqual(0, vm.BrojNaCekanjuPrijava);
+        Assert.AreEqual(0, vm.BrojOdbijenihPrijava);
+        Assert.AreEqual(0m, vm.ProsjecnaOcjenaPrijavljenih);
+        Assert.AreEqual(oglas.BrojIzvrsilaca, vm.PreostalaMjesta);
+        Assert.AreEqual(1500m, vm.ProsjecanPrihod);
+    }
+
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    // White-box: Statement coverage – decimalni prosjek prihoda
+    public async Task Detalji_NeparanZbirPrihoda_ProsjecanPrihodZadrzavaDecimalu()
+    {
+        // Arrange
+        var oglas = OglasRadnoMjesto(1);
+        oglas.MinPrihod = 1201;
+        oglas.MaxPrihod = 1800;
+        PostojiOglas(oglas);
+
+        // Act
+        var vm = await Detalji(1);
+
+        // Assert
+        Assert.AreEqual(1500.5m, vm.ProsjecanPrihod);
+    }
+
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    // White-box: Branch coverage – oglas.Prijave == null, Uvjeti == null, VozackeDozvole == null
     public async Task Detalji_OglasBezListiPrijavaIUvjeta_VracaPrazneListe()
     {
         // Arrange
@@ -184,6 +302,7 @@ public class OglasRadnoMjestoControllerTests
     [DataRow("m1", "Majstor", true)]
     [DataRow(VlasnikId, "Majstor", false)]
     [DataRow("k1", "Klijent", false)]
+    // White-box: Branch coverage – MozeApplicirati (&&) oba ishoda; Condition coverage – A i B true/false; MC/DC – parovi (m1, k1) i (m1, vlasnik)
     public async Task Detalji_UlogaKorisnika_OdredjujeMozeLiSePrijaviti(string korisnikId, string uloga, bool moze)
     {
         // Arrange
@@ -199,6 +318,7 @@ public class OglasRadnoMjestoControllerTests
 
     [TestMethod]
     [Owner("Aid Mustafić")]
+    // White-box: Branch coverage – Any lambda = true; Loop coverage – 1 prolaz
     public async Task Detalji_MajstorSePrijavio_OznacavaDaJeVecPrijavljen()
     {
         // Arrange
@@ -219,6 +339,7 @@ public class OglasRadnoMjestoControllerTests
     [DataRow(VlasnikId, "Firma", true)]
     [DataRow("admin", "Administrator", true)]
     [DataRow(DrugiKorisnikId, "Firma", false)]
+    // White-box: Branch coverage – JeVlasnik (||) oba ishoda; Condition coverage – A i B true/false; MC/DC – parovi (vlasnik, drugi) i (admin, drugi)
     public async Task Detalji_KorisnikIUloga_OdredjujeDaLiJeVlasnik(string korisnikId, string uloga, bool jeVlasnik)
     {
         // Arrange
@@ -230,6 +351,246 @@ public class OglasRadnoMjestoControllerTests
 
         // Assert
         Assert.AreEqual(jeVlasnik, vm.JeVlasnik);
+    }
+
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_OglasSaPunimPodacima_MapiraVlasnikaLokacijuIKategorije()
+    {
+        // White-box: Branch coverage – neprazne grane null-uslova (?. i ??) u VM mapiranju
+        // Statement coverage – mapiranje Mjesto, VlasnikOglasa i Kategorije
+        // Arrange
+        var oglas = OglasRadnoMjesto(1);
+        oglas.Mjesto = new Mjesto { Naziv = "Sarajevo" };
+        oglas.VlasnikOglasa = new ApplicationUser { Ime = "Firma", Prezime = "Test", Slika = "/firma.png" };
+        oglas.Kategorije = new List<OglasKategorija>
+        {
+            new() { Kategorija = new Kategorija { Naziv = "Elektroinstalacije" } },
+            new() { Kategorija = null! }
+        };
+        var majstor = new Majstor
+        {
+            Id = "m1", Ime = "Mujo", Prezime = "Mujić", Slika = "/mujo.png",
+            ProsjecnaOcjena = 4.5m, BrojRecenzija = 2,
+            Kategorije = new List<IzvrsilacKategorija>
+            {
+                new() { Kategorija = new Kategorija { Naziv = "Vodoinstalater" } }
+            }
+        };
+        oglas.Prijave = new List<PrijavaRadnoMjesto> { Prijava(1, "m1", majstor) };
+        PostojiOglas(oglas);
+        _userManager.Setup(m => m.FindByIdAsync(VlasnikId)).ReturnsAsync(new ApplicationUser { UserName = "firma" });
+        _userManager.Setup(m => m.FindByIdAsync("m1")).ReturnsAsync(majstor);
+
+        // Act
+        var vm = await Detalji(1);
+
+        // Assert
+        Assert.AreEqual("Sarajevo", vm.Lokacija);
+        Assert.AreEqual("firma", vm.VlasnikUsername);
+        Assert.AreEqual("Firma Test", vm.VlasnikDisplayName);
+        Assert.AreEqual("/firma.png", vm.VlasnikSlika);
+        CollectionAssert.AreEqual(new[] { "Elektroinstalacije" }, vm.Kategorije);
+        var prijava = vm.Prijave.Single();
+        Assert.AreEqual("/mujo.png", prijava.MajstorSlika);
+        Assert.AreEqual("Vodoinstalater", prijava.MajstorKategorija);
+    }
+
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_MajstorSaNepotpunomKategorijom_PostavljaNullKategoriju()
+    {
+        // White-box: Branch coverage – prazna lista kategorija (FirstOrDefault = null),
+        // Kategorija = null i Naziv = null u lancu ?. operatora
+        // Arrange
+        var oglas = OglasRadnoMjesto(1);
+        var bezKategorija = new Majstor { Id = "m1", Kategorije = new List<IzvrsilacKategorija>() };
+        var bezKategorije = new Majstor
+        {
+            Id = "m2",
+            Kategorije = new List<IzvrsilacKategorija> { new() { Kategorija = null! } }
+        };
+        var bezNaziva = new Majstor
+        {
+            Id = "m3",
+            Kategorije = new List<IzvrsilacKategorija>
+            {
+                new() { Kategorija = new Kategorija { Naziv = null! } }
+            }
+        };
+        oglas.Prijave = new List<PrijavaRadnoMjesto>
+        {
+            Prijava(1, "m1", bezKategorija),
+            Prijava(2, "m2", bezKategorije),
+            Prijava(3, "m3", bezNaziva)
+        };
+        PostojiOglas(oglas);
+
+        // Act
+        var vm = await Detalji(1);
+
+        // Assert
+        Assert.AreEqual(3, vm.Prijave.Count);
+        Assert.IsTrue(vm.Prijave.All(p => p.MajstorKategorija is null));
+    }
+
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_PrijavaSaStatusomVanTriKategorije_NeUvecavaBrojace()
+    {
+        // White-box: Branch coverage – default grana switch-a (status nije Prihvaceno/NaCekanju/Odbijeno)
+        // White-box: Path coverage – P7 (jedna prijava s drugim statusom, npr. Aktivan)
+        // Arrange
+        var oglas = OglasRadnoMjesto(1);
+        var prijava = Prijava(1, "m1");
+        prijava.StatusPrijave = Status.Aktivan;
+        oglas.Prijave = new List<PrijavaRadnoMjesto> { prijava };
+        PostojiOglas(oglas);
+        TestHelpers.NeprijavljenKorisnik(_kontroler);
+
+        // Act
+        var vm = await Detalji(1);
+
+        // Assert
+        Assert.AreEqual(0, vm.BrojPrihvacenihPrijava);
+        Assert.AreEqual(0, vm.BrojNaCekanjuPrijava);
+        Assert.AreEqual(0, vm.BrojOdbijenihPrijava);
+        Assert.AreEqual(1, vm.Prijave.Count);
+        Assert.AreEqual(Status.Aktivan, vm.Prijave.Single().StatusPrijave);
+        Assert.AreEqual(oglas.BrojIzvrsilaca, vm.PreostalaMjesta);
+    }
+
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_PrijaveNull_AnonimniKorisnik_SveZastaviceFalse()
+    {
+        // White-box: Path coverage – P2 (Prijave == null, anonimni korisnik)
+        // Arrangement
+        var oglas = OglasRadnoMjesto(1);
+        oglas.Prijave = null!;
+        PostojiOglas(oglas);
+        TestHelpers.NeprijavljenKorisnik(_kontroler);
+
+        // Act
+        var vm = await Detalji(1);
+
+        // Assert
+        Assert.AreEqual(0, vm.Prijave.Count);
+        Assert.IsFalse(vm.JeVlasnik);
+        Assert.IsFalse(vm.MozeApplicirati);
+        Assert.IsFalse(vm.VecApplicirao);
+    }
+
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_JednaPrihvacenaPrijava_BrojiPrihvacenu()
+    {
+        // White-box: Path coverage – P4 (jedna prijava, status Prihvaceno)
+        // Arrange
+        var oglas = OglasRadnoMjesto(1);
+        var prijava = Prijava(1, "m1");
+        prijava.StatusPrijave = Status.Prihvaceno;
+        oglas.Prijave = new List<PrijavaRadnoMjesto> { prijava };
+        PostojiOglas(oglas);
+        TestHelpers.NeprijavljenKorisnik(_kontroler);
+
+        // Act
+        var vm = await Detalji(1);
+
+        // Assert
+        Assert.AreEqual(1, vm.BrojPrihvacenihPrijava);
+        Assert.AreEqual(0, vm.BrojNaCekanjuPrijava);
+        Assert.AreEqual(0, vm.BrojOdbijenihPrijava);
+    }
+
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_JednaPrijavaNaCekanju_BrojiNaCekanju()
+    {
+        // White-box: Path coverage – P5 (jedna prijava, status NaCekanju)
+        // Arrange
+        var oglas = OglasRadnoMjesto(1);
+        var prijava = Prijava(1, "m1");
+        prijava.StatusPrijave = Status.NaCekanju;
+        oglas.Prijave = new List<PrijavaRadnoMjesto> { prijava };
+        PostojiOglas(oglas);
+        TestHelpers.NeprijavljenKorisnik(_kontroler);
+
+        // Act
+        var vm = await Detalji(1);
+
+        // Assert
+        Assert.AreEqual(0, vm.BrojPrihvacenihPrijava);
+        Assert.AreEqual(1, vm.BrojNaCekanjuPrijava);
+        Assert.AreEqual(0, vm.BrojOdbijenihPrijava);
+    }
+
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_JednaOdbijenaPrijava_BrojiOdbijenu()
+    {
+        // White-box: Path coverage – P6 (jedna prijava, status Odbijeno)
+        // Arrange
+        var oglas = OglasRadnoMjesto(1);
+        var prijava = Prijava(1, "m1");
+        prijava.StatusPrijave = Status.Odbijeno;
+        oglas.Prijave = new List<PrijavaRadnoMjesto> { prijava };
+        PostojiOglas(oglas);
+        TestHelpers.NeprijavljenKorisnik(_kontroler);
+
+        // Act
+        var vm = await Detalji(1);
+
+        // Assert
+        Assert.AreEqual(0, vm.BrojPrihvacenihPrijava);
+        Assert.AreEqual(0, vm.BrojNaCekanjuPrijava);
+        Assert.AreEqual(1, vm.BrojOdbijenihPrijava);
+    }
+
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_DvijePrijaveSaDrugimStatusom_RacunaProsjek()
+    {
+        // White-box: Path coverage – P8 (dvije prijave kroz default granu switch-a)
+        // White-box: Loop coverage – 2 prolaza kroz foreach
+        // Arrange
+        var oglas = OglasRadnoMjesto(1);
+        var prva = Prijava(1, "m1", new Majstor { Id = "m1", ProsjecnaOcjena = 4m });
+        prva.StatusPrijave = Status.Aktivan;
+        var druga = Prijava(2, "m2", new Majstor { Id = "m2", ProsjecnaOcjena = 5m });
+        druga.StatusPrijave = Status.Aktivan;
+        oglas.Prijave = new List<PrijavaRadnoMjesto> { prva, druga };
+        PostojiOglas(oglas);
+        TestHelpers.NeprijavljenKorisnik(_kontroler);
+
+        // Act
+        var vm = await Detalji(1);
+
+        // Assert
+        Assert.AreEqual(0, vm.BrojPrihvacenihPrijava);
+        Assert.AreEqual(2, vm.Prijave.Count);
+        Assert.AreEqual(4.5m, vm.ProsjecnaOcjenaPrijavljenih);
+    }
+
+    [TestMethod]
+    [Owner("Aid Mustafić")]
+    public async Task Detalji_MajstorNijeVlasnik_PrijaveNull_MozeApplicirati()
+    {
+        // White-box: Path coverage – P10 (Prijave == null, Majstor nije vlasnik)
+        // Arrange
+        var oglas = OglasRadnoMjesto(1);
+        oglas.Prijave = null!;
+        PostojiOglas(oglas);
+        TestHelpers.PrijaviKorisnika(_kontroler, "m1", "Majstor");
+
+        // Act
+        var vm = await Detalji(1);
+
+        // Assert
+        Assert.IsTrue(vm.MozeApplicirati);
+        Assert.IsFalse(vm.JeVlasnik);
+        Assert.IsFalse(vm.VecApplicirao);
+        Assert.AreEqual(0, vm.Prijave.Count);
     }
 
     // ---------- ObjaviOglas ----------
