@@ -391,6 +391,107 @@ namespace PopravkaBa.Web.Controllers
             return View(vm);
         }
 
+        // Code tuning, tehnika 1 (Jamming): drugi prolaz kroz oglas.Prijave (Any) spojen je u postojeću foreach petlju.
+        [NonAction]
+        public async Task<IActionResult> Detalji2(int id)
+        {
+            var oglas = await _facadeService.DajOglasPoId(id);
+            if (oglas is null) return NotFound();
+
+            var trenutniKorisnikId = _userManager.GetUserId(User);
+            var vlasnik = await _userManager.FindByIdAsync(oglas.VlasnikOglasaID);
+
+            var brojPrihvacenih = 0;
+            var brojNaCekanju = 0;
+            var brojOdbijenih = 0;
+            var zbirOcjena = 0m;
+            var vecApplicirao = false;
+
+            var prijaveDto = new List<PrijavaDto>();
+            if (oglas.Prijave != null)
+            {
+                foreach (var p in oglas.Prijave)
+                {
+                    switch (p.StatusPrijave)
+                    {
+                        case Status.Prihvaceno:
+                            brojPrihvacenih++;
+                            break;
+                        case Status.NaCekanju:
+                            brojNaCekanju++;
+                            break;
+                        case Status.Odbijeno:
+                            brojOdbijenih++;
+                            break;
+                    }
+
+                    if (p.MajstorID == trenutniKorisnikId)
+                        vecApplicirao = true;
+
+                    var majstorUser = await _userManager.FindByIdAsync(p.MajstorID);
+                    var prosjecnaOcjena = (decimal)(p.Majstor?.ProsjecnaOcjena ?? 0);
+                    zbirOcjena += prosjecnaOcjena;
+
+                    prijaveDto.Add(new PrijavaDto
+                    {
+                        PrijavaId = p.ID,
+                        MajstorId = p.MajstorID,
+                        MajstorUsername = majstorUser?.UserName ?? p.MajstorID,
+                        MajstorIme = p.Majstor?.DisplayName ?? "—",
+                        MajstorSlika = p.Majstor?.Slika,
+                        MajstorKategorija = p.Majstor?.Kategorije?.FirstOrDefault()?.Kategorija?.Naziv,
+                        ProsjecnaOcjena = prosjecnaOcjena,
+                        BrojRecenzija = p.Majstor?.BrojRecenzija ?? 0,
+                        VrijemePrijave = p.VrijemePrijave,
+                        StatusPrijave = p.StatusPrijave
+                    });
+                }
+            }
+
+            var brojPrijava = oglas.Prijave?.Count ?? 0;
+            var prosjecnaOcjenaPrijavljenih = brojPrijava > 0 ? zbirOcjena / brojPrijava : 0m;
+            var preostalaMjesta = Math.Max(0, oglas.BrojIzvrsilaca - brojPrihvacenih);
+            var prosjecanPrihod = (oglas.MinPrihod + oglas.MaxPrihod) / 2m;
+
+            var vm = new OglasRadnoMjestoDetaljiViewModel
+            {
+                OglasId = oglas.OglasID,
+                Naslov = oglas.Naslov,
+                Opis = oglas.Opis,
+                DatumObjave = oglas.DatumObjave,
+                StatusOglasa = oglas.StatusOglasa,
+                Lokacija = oglas.Mjesto?.Naziv,
+                MinPrihod = oglas.MinPrihod,
+                MaxPrihod = oglas.MaxPrihod,
+                TipIsplate = oglas.TipIsplate,
+                VrstaZaposlenja = oglas.VrstaZaposlenja,
+                BrojIzvrsilaca = oglas.BrojIzvrsilaca,
+                Slika = oglas.Slika,
+                Kategorije = oglas.Kategorije?.Select(k => k.Kategorija?.Naziv ?? "")
+                                       .Where(n => n != "").ToList() ?? new(),
+                Uvjeti = oglas.Uvjeti?.Select(u => u.TekstUvjeta).ToList() ?? new(),
+                VozackeDozvole = oglas.VozackeDozvole?.Select(v => v.VozackaDozvola).ToList() ?? new(),
+                VlasnikId = oglas.VlasnikOglasaID,
+                VlasnikUsername = vlasnik?.UserName ?? oglas.VlasnikOglasaID,
+                VlasnikDisplayName = oglas.VlasnikOglasa?.DisplayName ?? "—",
+                VlasnikSlika = oglas.VlasnikOglasa?.Slika,
+                Prijave = prijaveDto,
+                BrojPrihvacenihPrijava = brojPrihvacenih,
+                BrojNaCekanjuPrijava = brojNaCekanju,
+                BrojOdbijenihPrijava = brojOdbijenih,
+                ProsjecnaOcjenaPrijavljenih = prosjecnaOcjenaPrijavljenih,
+                PreostalaMjesta = preostalaMjesta,
+                ProsjecanPrihod = prosjecanPrihod,
+                JeVlasnik = trenutniKorisnikId == oglas.VlasnikOglasaID
+                                   || User.IsInRole("Administrator"),
+                MozeApplicirati = User.IsInRole("Majstor")
+                                   && trenutniKorisnikId != oglas.VlasnikOglasaID,
+                VecApplicirao = vecApplicirao
+            };
+
+            return View(vm);
+        }
+
         public async Task<IActionResult> ObjaviOglas()
         {
             ViewBag.Kategorije = await _facadeService.DajSveKategorije();
