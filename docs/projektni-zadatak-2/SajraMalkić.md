@@ -30,6 +30,48 @@ Ručno: V(G) = E − N + 2 = 49 − 35 + 2 = 16; provjera: 15 odluka + 1 = 16.
 
 ![Kontrolni graf](dodatak-izvjestaju/Sajra_Malkic/graf.png)
 
+**Legenda čvorova:**
+
+| Čvor | Kod u metodi `DajPrikazSlike` |
+| :---: | --- |
+| 1 | `ThrowIfNullOrWhiteSpace(izvrsilacID); if (slikaID <= 0)` |
+| 2 | `throw new ArgumentOutOfRangeException(...)` |
+| 3 | `var izvrsilac = await ...DajProfilPoIdAsync(izvrsilacID) ??` (da li je `izvrsilac` null?) |
+| 4 | `throw new KeyNotFoundException(...)` (majstor ne postoji) |
+| 5 | `var slike = (izvrsilac.SlikePortfolija ?? new ...).OrderBy(...).ToList(); if (slike.Count == 0)` |
+| 6 | `throw new KeyNotFoundException(...)` (portfolio je prazan) |
+| 7 | `var i = -1; int j = 0` |
+| 8 | `j < slike.Count` (uslov petlje pretrage) |
+| 9 | `if (slike[j].PortfolioSlikaID == slikaID)` |
+| 10 | `i = j` |
+| 11 | `j++` (povratak na čvor 8) |
+| 12 | `if (i < 0)` |
+| 13 | `throw new KeyNotFoundException(...)` (slika nije u portfoliju) |
+| 14 | `var slika = slike[i]; if (string.IsNullOrEmpty(slika.URL))` |
+| 15 | `throw new KeyNotFoundException(...)` (slika nema URL) |
+| 16 | `var ukupno = 0; var pozicija = 0; var brojSaOpisom = 0; int j = 0` |
+| 17 | `j < slike.Count` (uslov petlje brojanja) |
+| 18 | `if (string.IsNullOrEmpty(slike[j].URL))` (T: `continue`) |
+| 19 | `ukupno++; if (slike[j].PortfolioSlikaID <= slikaID)` |
+| 20 | `pozicija++` |
+| 21 | `if (!string.IsNullOrWhiteSpace(slike[j].Opis))` |
+| 22 | `brojSaOpisom++` |
+| 23 | `j++` (povratak na čvor 17) |
+| 24 | `int? prethodna = null, naredna = null; int k = 1` |
+| 25 | `k < slike.Count` (uslov petlje za prethodnu sliku) |
+| 26 | `var kandidat = slike[(i - k + slike.Count) % slike.Count]; if (string.IsNullOrEmpty(kandidat.URL))` |
+| 27 | `prethodna = kandidat.PortfolioSlikaID; break` |
+| 28 | `continue; k++` (povratak na čvor 25) |
+| 29 | `int k = 1` |
+| 30 | `k < slike.Count` (uslov petlje za narednu sliku) |
+| 31 | `var kandidat = slike[(i + k) % slike.Count]; if (string.IsNullOrEmpty(kandidat.URL))` |
+| 32 | `naredna = kandidat.PortfolioSlikaID; break` |
+| 33 | `continue; k++` (povratak na čvor 30) |
+| 34 | `return new PrikazPortfolioSlikeDto {...}` |
+| 35 | Kraj metode |
+
+Operator `??` u čvoru 5 samo bira vrijednost i ne prekida metodu, pa nije crtan kao odluka.
+
 ![Code Metrics baseline](dodatak-izvjestaju/Sajra_Malkic/code-metrics-baseline.png)
 
 **Bazne putanje** (petlja je upisana jednim prolazom):
@@ -74,8 +116,32 @@ Metoda na jednom mjestu radi validaciju, pretragu, brojanje i traženje susjedni
 | **Condition coverage** | Ne | Nema složenih uslova (`&&`, `\|\|`). | / |
 | **MCDC coverage** | Ne | Nema složenih uslova. | / |
 | **Loop coverage** | Da | 0 prolaza (petlje za susjedne slike), te 1, 2 i 3 prolaza. Pretraga i brojanje ne mogu imati 0 prolaza. Petlje nemaju fiksan maksimum, pa se n−1, n i n+1 ne testiraju. | T06, T04, T07 |
-| **Data flow coverage** | Da | Izvodljivi DU parovi za `i`, brojače, `prethodna` i `naredna`. | T04, T06–T10 |
+| **Data flow coverage** | Da | All-uses: izvodljivi DU parovi za `i`, brojače, `prethodna` i `naredna` (tabela ispod). | T04–T08 |
 | **Path coverage** | Da (basis path) | Puni path coverage nije moguć zbog petlji. | T01–T09 |
+
+**Data flow (all-uses):**
+
+| Varijabla | DU par (def → upotreba) | Test |
+| --- | --- | --- |
+| `i` | 7 (= −1) → p-use 12 (true) | T04 |
+| `i` | 10 → p-use 12 (false), c-use 14 | T05, T06 |
+| `i` | 10 → c-use 26 i c-use 31 | T07 |
+| `ukupno` | 16 (= 0) → c-use 19 (prvi `ukupno++`) | T06 |
+| `ukupno` | 19 → c-use 19 (sljedeći prolaz) | T07 |
+| `ukupno` | 19 → c-use 34 | T06 |
+| `pozicija` | 16 (= 0) → c-use 20 | T06 |
+| `pozicija` | 20 → c-use 20 (sljedeći prolaz) | T07 |
+| `pozicija` | 20 → c-use 34 | T06 |
+| `brojSaOpisom` | 16 (= 0) → c-use 22 | T06 |
+| `brojSaOpisom` | 22 → c-use 22 (sljedeći prolaz) | T07 |
+| `brojSaOpisom` | 22 → c-use 34 | T07 |
+| `brojSaOpisom` | 16 (= 0) → c-use 34, bez prolaza kroz čvor 22 | T08 |
+| `prethodna` | 24 (= null) → c-use 34 | T06 |
+| `prethodna` | 27 → c-use 34 | T07 |
+| `naredna` | 24 (= null) → c-use 34 | T06 |
+| `naredna` | 32 → c-use 34 | T07 |
+
+Neizvodljivi parovi: `i` 7 → 14, 26 i 31 (za `i` = −1 metoda baca izuzetak u čvoru 13), `i` 10 → 12 (true) (pronađeni indeks nije negativan), te `ukupno` i `pozicija` 16 → 34 (tražena slika ima URL, pa se uvijek broji).
 
 ### 2.2. Dizajnirani testni slučajevi
 
