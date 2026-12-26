@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PopravkaBa.Application.Services.Implementation;
-using static PopravkaBa.Tests.PortfolioPomocna;
+using static PopravkaBa.Tests.Portfolio.PortfolioServiceTestHelper;
 
 namespace PopravkaBa.Tests
 {
