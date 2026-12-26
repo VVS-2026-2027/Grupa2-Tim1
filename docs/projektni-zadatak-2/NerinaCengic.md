@@ -10,7 +10,13 @@ Analizirana metoda: `OglasRadnoMjestoController.Detalji(int id)`
 
 ## 0. Proširenje metode
 
-Nije primijenjeno — početna vrijednost V(G) = 11 je veća od 7, pa metoda nije proširivana.
+Originalna metoda je imala CC 35 i MI 45 u Code Metrics alatu (ručno V(G) = 7), pa je po složenosti već ispunjavala uslov. Uglavnom je samo mapirala podatke i nije imala preračunavanje, zato je proširena prije početka rada (commit `3ab43a4`):
+
+* **Brojanje prijava po statusu:** `switch` u postojećoj `foreach` petlji broji prihvaćene, odbijene i prijave na čekanju.
+* **Prosječna ocjena prijavljenih majstora:** ocjene se sabiraju u petlji, a zbir se dijeli brojem prijava samo ako prijava ima.
+* **Preračunavanje:** preostala mjesta = `BrojIzvrsilaca` − prihvaćene (ne manje od 0), prosječan prihod = (`MinPrihod` + `MaxPrihod`) / 2.
+
+Rezultati su dodani kao šest novih polja u `OglasRadnoMjestoDetaljiViewModel`, a pogled `Detalji.cshtml` koristi `PreostalaMjesta` umjesto vlastitog računanja. Nakon proširenja metoda ima CC 41 i MI 38 (ručno V(G) = 11), i to je početno stanje za sve naredne sekcije.
 
 # 1. McCabe metrika i kontrolni graf
 
@@ -92,13 +98,13 @@ Zato na MI najviše utiču veličina metode (LOC) i količina operatora i operan
 
 ## 1.2. Kontrolni graf i IDE Code Metrics
 
-Rukom nacrtan CFG (draw.io izvor: [cfg-detalji.drawio](cfg-detalji.drawio)):
+Rukom nacrtan CFG (draw.io izvor: [cfg-detalji.drawio](dodatak-izvjestaju/Nerina/cfg-detalji.drawio)):
 
-![Kontrolni graf toka metode Detalji](slike/cfg-detalji.png)
+![Kontrolni graf toka metode Detalji](dodatak-izvjestaju/Nerina/slike/cfg-detalji.png)
 
 Screenshot IDE Code Metrics:
 
-![IDE Code Metrics za metodu Detalji](slike/code-metrics-detalji.png)
+![IDE Code Metrics za metodu Detalji](dodatak-izvjestaju/Nerina/slike/code-metrics-detalji.png)
 
 Zbog petlje je broj svih mogućih putanja neograničen. Ovdje je 11 linearno nezavisnih i izvodivih putanja, koje zajedno prolaze sve ivice.
 
@@ -306,11 +312,11 @@ Neostvariv DU par: `zbirOcjena` (310 → 351). Do upotrebe na liniji 351 dolazi 
 
 Screenshot Test Runner-a / Test Explorer-a (56 passed, svi `Detalji_*` testovi zeleni):
 
-![Test Explorer – svi Detalji testovi prolaze](slike/test-explorer-detalji.png)
+![Test Explorer – svi Detalji testovi prolaze](dodatak-izvjestaju/Nerina/slike/test-explorer-detalji.png)
 
 Screenshot Code Coverage izvještaja (ReportGenerator, klasa `OglasRadnoMjestoController`, red `Detalji()`: 100% linije / 100% grane, 66/66 grana):
 
-![Code coverage izvještaj za metodu Detalji](slike/coverage-detalji.png)
+![Code coverage izvještaj za metodu Detalji](dodatak-izvjestaju/Nerina/slike/coverage-detalji.png)
 
 Napomena: coverage alat mjeri pokrivenost linija i grana. Pokrivenost uslova, MC/DC, petlji, toka podataka i puteva dokazana je tabelama u 2.1.1 i 2.2. Za ponovno generisanje izvještaja pokrenuti `src/Popravka.ba/PopravkaBa.Tests/pokrivenost.cmd`.
 
@@ -318,7 +324,7 @@ Napomena: coverage alat mjeri pokrivenost linija i grana. Pokrivenost uslova, MC
 
 # 3. Code Tuning (Optimizacija performansi)
 
-**Alat korišten za mjerenje:** `Stopwatch` + `GC.GetTotalAllocatedBytes(precise: true)`, konfiguracija Release, 5 serija × 1000 poziva po seriji, 200 prijava i 32 kategorije, warm-up 200 poziva; u izvještaj ide medijan 5 serija. Detaljan ispis je u [performanse-tuning.txt](performanse-tuning.txt).
+**Alat korišten za mjerenje:** `Stopwatch` + `GC.GetTotalAllocatedBytes(precise: true)`, konfiguracija Release, 5 serija × 1000 poziva po seriji, 200 prijava i 32 kategorije, warm-up 200 poziva; u izvještaj ide medijan 5 serija. Detaljan ispis je u [performanse-tuning.txt](dodatak-izvjestaju/Nerina/performanse-tuning.txt).
 
 ## 3.1. Pregled primijenjenih tehnika i rezultata mjerenja
 
@@ -331,7 +337,7 @@ Napomena: coverage alat mjeri pokrivenost linija i grana. Pokrivenost uslova, MC
 
 Screenshot Code Metrics za sve verzije:
 
-![Code Metrics za sve verzije metode Detalji](slike/code-metrics-tuning.png)
+![Code Metrics za sve verzije metode Detalji](dodatak-izvjestaju/Nerina/slike/code-metrics-tuning.png)
 
 ## 3.2. Diskusija (Performanse vs. Kvalitet koda)
 
@@ -378,7 +384,7 @@ Metrike pomoćnih metoda nakon refaktoringa:
 
 Screenshot finalnog stanja Code Metrics alata:
 
-![Code Metrics poslije refaktoringa](slike/code-metrics-refaktoring.png)
+![Code Metrics poslije refaktoringa](dodatak-izvjestaju/Nerina/slike/code-metrics-refaktoring.png)
 
 ## 4.3. Zaključak o refaktoringu
 
